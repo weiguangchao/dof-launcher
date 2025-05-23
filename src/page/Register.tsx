@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ErrorMsgAlert from "../component/ErrorMsgAlert";
 import FileUtils from "../utils/file";
 
 const Login: React.FC = () => {
@@ -84,11 +85,7 @@ const Login: React.FC = () => {
                 required
               />
             </div>
-            {errorMsg && (
-              <div className="alert alert-error mt-4">
-                <span>{errorMsg}</span>
-              </div>
-            )}
+            {errorMsg && <ErrorMsgAlert errorMsg={errorMsg} />}
             <button type="submit" className="btn btn-primary w-full mt-6">
               注册
             </button>
