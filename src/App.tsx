@@ -1,6 +1,7 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import Login from "./page/Login";
+import Register from "./page/Register";
 
 function App() {
   return (
@@ -12,7 +13,7 @@ function App() {
           <Link to="/login">登录</Link>
         </li>
         <li>
-          <a>注册账号</a>
+          <Link to="/register">注册</Link>
         </li>
       </ul>
 
@@ -20,6 +21,7 @@ function App() {
       <div className="flex-1 p-8 overflow-auto">
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route path="/" element={<Navigate to="/login" replace />} />
         </Routes>
       </div>
