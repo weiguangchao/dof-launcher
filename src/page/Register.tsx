@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import FileUtils from "../utils/file";
 
 const Login: React.FC = () => {
   const [username, setUsername] = useState("");
@@ -8,6 +9,9 @@ const Login: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const exeDir = await FileUtils.getExeDir();
+    setErrorMsg(exeDir);
 
     if (username.length < 6 || password.length < 8) {
       setErrorMsg("用户名长度至少6位，密码长度至少8位");
@@ -85,11 +89,7 @@ const Login: React.FC = () => {
                 <span>{errorMsg}</span>
               </div>
             )}
-            <button
-              type="submit"
-              className="btn btn-primary w-full mt-6"
-              disabled={!username || !password || !confirmPassword}
-            >
+            <button type="submit" className="btn btn-primary w-full mt-6">
               注册
             </button>
           </form>
