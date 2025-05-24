@@ -1,44 +1,25 @@
-import axios, { AxiosHeaders, AxiosRequestConfig } from "axios";
+import { fetch } from "@tauri-apps/plugin-http";
 
 class RequestUtils {
-  static async post(
-    url: string,
-    params: any,
-    data: any,
-    headers?: AxiosHeaders,
-    options?: AxiosRequestConfig
-  ) {
-    return this.request(url, "POST", params, data, headers, options);
+  static async post(url: string, body?: any, headers?: Record<string, string>) {
+    return this.request(url, "POST", body, {
+      "Content-Type": "application/json",
+      ...headers,
+    });
   }
 
   static async request(
     url: string,
     method: "GET" | "POST",
-    params: any,
-    data: any,
-    headers?: AxiosHeaders,
-    options?: AxiosRequestConfig
+    body?: any,
+    headers?: Record<string, string>
   ) {
-    try {
-      const response = await axios({
-        ...options,
-        url,
-        method,
-        params,
-        data,
-        headers,
-        timeout: 5000,
-      });
-
-      return response.data;
-    } catch (error) {
-      // 降级
-      return {
-        code: 500,
-        msg: "服务器连接失败!",
-        data: null,
-      };
-    }
+    const response = await fetch(url, {
+      method,
+      body,
+      headers,
+    });
+    return response.json();
   }
 }
 

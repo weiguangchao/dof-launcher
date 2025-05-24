@@ -1,18 +1,18 @@
 import React, { useState } from "react";
 import ErrorMsgAlert from "../component/ErrorMsgAlert";
-import FileUtils from "../utils/file";
+import SuccessMsgAlert from "../component/SuccessMsgAlert";
+import loginService from "../service/login";
 
 const Login: React.FC = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    const exeDir = await FileUtils.getExeDir();
-    setErrorMsg(exeDir);
 
     if (username.length < 6 || password.length < 8) {
       setErrorMsg("用户名长度至少6位，密码长度至少8位");
@@ -24,12 +24,25 @@ const Login: React.FC = () => {
       return;
     }
 
+    setLoading(true);
+
     try {
-      // TODO: 实现实际的登录逻辑
-      console.log("Login attempt with:", { username, password });
-    } catch (err) {
-      setErrorMsg("用户名或密码错误");
+      const response = await loginService.register(username, password);
+      if (response.ok && response?.code === 200) {
+        setSuccessMsg("注册成功!");
+      } else {
+        setErrorMsg(response.msg);
+      }
+    } catch (error) {
+      setErrorMsg("服务器连接失败!");
     }
+
+    setLoading(false);
+  };
+
+  const cleanAlertMsg = () => {
+    setErrorMsg("");
+    setSuccessMsg("");
   };
 
   return (
@@ -48,7 +61,7 @@ const Login: React.FC = () => {
                 type="text"
                 value={username}
                 onChange={(e) => {
-                  setErrorMsg("");
+                  cleanAlertMsg();
                   setUsername(e.target.value);
                 }}
                 className="input input-bordered w-full"
@@ -63,7 +76,7 @@ const Login: React.FC = () => {
                 type="password"
                 value={password}
                 onChange={(e) => {
-                  setErrorMsg("");
+                  cleanAlertMsg();
                   setPassword(e.target.value);
                 }}
                 className="input input-bordered w-full"
@@ -78,7 +91,7 @@ const Login: React.FC = () => {
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => {
-                  setErrorMsg("");
+                  cleanAlertMsg();
                   setConfirmPassword(e.target.value);
                 }}
                 className="input input-bordered w-full"
@@ -86,7 +99,13 @@ const Login: React.FC = () => {
               />
             </div>
             {errorMsg && <ErrorMsgAlert errorMsg={errorMsg} />}
-            <button type="submit" className="btn btn-primary w-full mt-6">
+            {successMsg && <SuccessMsgAlert successMsg={successMsg} />}
+            <button
+              type="submit"
+              className="btn btn-primary w-full mt-6"
+              disabled={loading}
+            >
+              {loading && <span className="loading loading-spinner"></span>}
               注册
             </button>
           </form>
