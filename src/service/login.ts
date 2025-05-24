@@ -11,6 +11,17 @@ class LoginService {
     );
     return response;
   }
+
+  async login(username: string, password: string) {
+    const response = await RequestUtils.post(
+      `${import.meta.env.VITE_GATEWAY_URL}/login`,
+      JSON.stringify({
+        username,
+        password,
+      })
+    );
+    return response;
+  }
 }
 
 const loginService = new LoginService();

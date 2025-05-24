@@ -1,10 +1,15 @@
 import React, { useState } from "react";
 import ErrorMsgAlert from "../component/ErrorMsgAlert";
+import SuccessMsgAlert from "../component/SuccessMsgAlert";
+import dofService from "../service/dof";
+import loginService from "../service/login";
 
 const Login: React.FC = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -14,12 +19,37 @@ const Login: React.FC = () => {
       return;
     }
 
+    setLoading(true);
+
+    let loginKey = "";
+    let randKey = "";
+    let a = "";
+
     try {
-      // TODO: 实现实际的登录逻辑
-      console.log("Login attempt with:", { username, password });
+      const response = await loginService.login(username, password);
+      if (response.code === 200) {
+        loginKey = response.data.login_key;
+        randKey = response.data.rand_key;
+        a = response.data.a;
+      } else {
+        setErrorMsg(response.msg);
+        setLoading(false);
+        return;
+      }
     } catch (err) {
-      setErrorMsg("用户名或密码错误");
+      setErrorMsg(err as any);
+      setLoading(false);
+      return;
     }
+
+    try {
+      const arg = await dofService.recoverLoginKey(loginKey, randKey, a);
+      await dofService.runDofClient(arg);
+      setSuccessMsg("登录成功!");
+    } catch (err) {
+      setErrorMsg(err as any);
+    }
+    setLoading(false);
   };
 
   return (
@@ -61,11 +91,13 @@ const Login: React.FC = () => {
               />
             </div>
             {errorMsg && <ErrorMsgAlert errorMsg={errorMsg} />}
+            {successMsg && <SuccessMsgAlert successMsg={successMsg} />}
             <button
               type="submit"
               className="btn btn-primary w-full mt-6"
-              disabled={!username || !password}
+              disabled={loading}
             >
+              {loading && <span className="loading loading-spinner"></span>}
               登录
             </button>
           </form>
