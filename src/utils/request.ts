@@ -19,16 +19,26 @@ class RequestUtils {
     headers?: AxiosHeaders,
     options?: AxiosRequestConfig
   ) {
-    const response = await axios({
-      ...options,
-      url,
-      method,
-      params,
-      data,
-      headers,
-      timeout: 5000,
-    });
-    return response.data;
+    try {
+      const response = await axios({
+        ...options,
+        url,
+        method,
+        params,
+        data,
+        headers,
+        timeout: 5000,
+      });
+
+      return response.data;
+    } catch (error) {
+      // 降级
+      return {
+        code: 500,
+        msg: "服务器连接失败!",
+        data: null,
+      };
+    }
   }
 }
 
