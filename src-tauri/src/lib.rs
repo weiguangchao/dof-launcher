@@ -1,4 +1,4 @@
-use std::env;
+use std::{env, fs};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
@@ -14,18 +14,12 @@ fn get_exe_dir() -> Result<String, String> {
 
 #[tauri::command]
 fn run_dof_client(exe_name: String, arg: String) -> Result<(), String> {
-    // 获取当前exe所在目录
+    // 获取当前可执行文件路径
     let exe_path = env::current_exe().map_err(|e| e.to_string())?;
-    let parent_dir = exe_path
-        .parent()
-        .ok_or_else(|| "Failed to get parent directory".to_string())?;
-
-    // 构建目标exe的完整路径
-    let target_exe = parent_dir.join(exe_name);
-
-    // 检查文件是否存在
+    let target_exe = exe_path.join(&exe_name);
+    // 检查文件否存在
     if !target_exe.exists() {
-        return Err(format!("Executable not found: {}", target_exe.display()));
+        return Err(format!("{} 不在登陆器目录下!", exe_name));
     }
 
     // 启动程序并传递参数
@@ -37,13 +31,42 @@ fn run_dof_client(exe_name: String, arg: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn write_file(file_name: String, content: String) -> Result<(), String> {
+    let exe_path = env::current_exe().map_err(|e| e.to_string())?;
+    let parent_dir = exe_path
+        .parent()
+        .ok_or_else(|| "Failed to get parent directory".to_string())?;
+
+    let target_file = parent_dir.join(&file_name);
+    fs::write(target_file, content).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn read_file(file_name: String) -> Result<String, String> {
+    let exe_path = env::current_exe().map_err(|e| e.to_string())?;
+    let parent_dir = exe_path
+        .parent()
+        .ok_or_else(|| "Failed to get parent directory".to_string())?;
+
+    let target_file = parent_dir.join(&file_name);
+    let content = fs::read_to_string(target_file).map_err(|e| e.to_string())?;
+    Ok(content)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![get_exe_dir, run_dof_client])
+        .invoke_handler(tauri::generate_handler![
+            get_exe_dir,
+            run_dof_client,
+            write_file,
+            read_file
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

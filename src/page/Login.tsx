@@ -1,10 +1,13 @@
 import { exit } from "@tauri-apps/plugin-process";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import ErrorMsgAlert from "../component/ErrorMsgAlert";
 import SuccessMsgAlert from "../component/SuccessMsgAlert";
 import dofService from "../service/dof";
 import loginService from "../service/login";
 import CommonUtils from "../utils/common";
+import FileUtils from "../utils/file";
+
+const ACCOUNT_FILE = "account.json";
 
 const Login: React.FC = () => {
   const [username, setUsername] = useState("");
@@ -13,6 +16,59 @@ const Login: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const init = async () => {
+      await load_account();
+    };
+
+    init();
+  }, []);
+
+  const load_account = async () => {
+    let content = "";
+    try {
+      content = await FileUtils.readFile(ACCOUNT_FILE);
+    } catch (err) {
+      setErrorMsg(err as any);
+    }
+
+    if (!content) {
+      return;
+    }
+
+    let account = null;
+    try {
+      account = JSON.parse(content);
+    } catch (err) {
+      setErrorMsg(err as any);
+    }
+
+    if (!account?.username || !account?.password) {
+      return;
+    }
+
+    setUsername(account.username);
+    setPassword(account.password);
+  };
+
+  const save_account = async () => {
+    if (!isRememberPassword) {
+      return;
+    }
+
+    try {
+      await FileUtils.writeFile(
+        ACCOUNT_FILE,
+        JSON.stringify({
+          username,
+          password,
+        })
+      );
+    } catch (err) {
+      setErrorMsg(err as any);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,9 +80,9 @@ const Login: React.FC = () => {
 
     setLoading(true);
 
-    let loginKey = "";
-    let randKey = "";
-    let a = "";
+    let loginKey = null;
+    let randKey = null;
+    let a = null;
 
     try {
       const response = await loginService.login(username, password);
@@ -46,11 +102,29 @@ const Login: React.FC = () => {
     }
 
     try {
+      await save_account();
+    } catch (err) {
+      setErrorMsg(err as any);
+      setLoading(false);
+      return;
+    }
+
+    try {
       const arg = await dofService.recoverLoginKey(loginKey, randKey, a);
       await dofService.runDofClient(arg);
       setSuccessMsg("登录成功!");
     } catch (err) {
       setErrorMsg(err as any);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      await save_account();
+    } catch (err) {
+      setErrorMsg(err as any);
+      setLoading(false);
+      return;
     }
 
     await CommonUtils.sleep(2000);
