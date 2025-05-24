@@ -9,6 +9,7 @@ import CommonUtils from "../utils/common";
 const Login: React.FC = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberPassword, setRememberPassword] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
@@ -105,6 +106,19 @@ const Login: React.FC = () => {
               {loading && <span className="loading loading-spinner"></span>}
               登录
             </button>
+            <div className="flex items-center justify-end mt-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="checkbox checkbox-primary"
+                  checked={rememberPassword}
+                  onChange={(e) => {
+                    setRememberPassword(e.target.checked);
+                  }}
+                />
+                <span>记住密码</span>
+              </label>
+            </div>
           </form>
         </div>
       </div>
