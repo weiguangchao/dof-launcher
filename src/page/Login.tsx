@@ -9,7 +9,7 @@ import CommonUtils from "../utils/common";
 const Login: React.FC = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberPassword, setRememberPassword] = useState(true);
+  const [isRememberPassword, setIsRememberPassword] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
@@ -111,9 +111,9 @@ const Login: React.FC = () => {
                 <input
                   type="checkbox"
                   className="checkbox checkbox-primary"
-                  checked={rememberPassword}
+                  checked={isRememberPassword}
                   onChange={(e) => {
-                    setRememberPassword(e.target.checked);
+                    setIsRememberPassword(e.target.checked);
                   }}
                 />
                 <span>记住密码</span>
