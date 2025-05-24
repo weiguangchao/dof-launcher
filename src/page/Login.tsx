@@ -1,8 +1,10 @@
+import { exit } from "@tauri-apps/plugin-process";
 import React, { useState } from "react";
 import ErrorMsgAlert from "../component/ErrorMsgAlert";
 import SuccessMsgAlert from "../component/SuccessMsgAlert";
 import dofService from "../service/dof";
 import loginService from "../service/login";
+import CommonUtils from "../utils/common";
 
 const Login: React.FC = () => {
   const [username, setUsername] = useState("");
@@ -49,7 +51,10 @@ const Login: React.FC = () => {
     } catch (err) {
       setErrorMsg(err as any);
     }
+
+    await CommonUtils.sleep(2000);
     setLoading(false);
+    await exit(0);
   };
 
   return (
