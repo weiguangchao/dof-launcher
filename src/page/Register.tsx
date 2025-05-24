@@ -28,7 +28,7 @@ const Login: React.FC = () => {
 
     try {
       const response = await loginService.register(username, password);
-      if (response.ok && response?.code === 200) {
+      if (response?.code === 200) {
         setSuccessMsg("注册成功!");
       } else {
         setErrorMsg(response.msg);
