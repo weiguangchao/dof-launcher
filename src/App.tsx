@@ -8,6 +8,7 @@ function App() {
     <div className="flex h-screen bg-base-200">
       {/* 左侧导航栏 */}
       <ul className="menu bg-base-200 rounded-box">
+        <li className="menu-title">功能</li>
         <li>
           <Link to="/login">
             <a className="tooltip tooltip-right" data-tip="登录">
