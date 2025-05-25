@@ -26,37 +26,23 @@ const Login: React.FC = () => {
   }, []);
 
   const load_account = async () => {
-    let content = "";
     try {
-      content = await FileUtils.readFile(ACCOUNT_FILE);
-    } catch (err) {
-      setErrorMsg(err as any);
-    }
+      const content = await FileUtils.readFile(ACCOUNT_FILE);
+      if (!content) {
+        return;
+      }
 
-    if (!content) {
-      return;
-    }
+      const account = JSON.parse(content);
+      if (!account?.username || !account?.password) {
+        return;
+      }
 
-    let account = null;
-    try {
-      account = JSON.parse(content);
-    } catch (err) {
-      setErrorMsg(err as any);
-    }
-
-    if (!account?.username || !account?.password) {
-      return;
-    }
-
-    setUsername(account.username);
-    setPassword(account.password);
+      setUsername(account.username);
+      setPassword(account.password);
+    } catch (err) {}
   };
 
   const save_account = async () => {
-    if (!isRememberPassword) {
-      return;
-    }
-
     try {
       await FileUtils.writeFile(
         ACCOUNT_FILE,
@@ -80,11 +66,11 @@ const Login: React.FC = () => {
 
     setLoading(true);
 
-    let loginKey = null;
-    let randKey = null;
-    let a = null;
-
     try {
+      let loginKey = "";
+      let randKey = "";
+      let a = "";
+
       const response = await loginService.login(username, password);
       if (response.code === 200) {
         loginKey = response.data.login_key;
@@ -95,32 +81,19 @@ const Login: React.FC = () => {
         setLoading(false);
         return;
       }
-    } catch (err) {
-      setErrorMsg(err as any);
-      setLoading(false);
-      return;
-    }
 
-    try {
-      await save_account();
-    } catch (err) {
-      setErrorMsg(err as any);
-      setLoading(false);
-      return;
-    }
-
-    try {
+      // 调用客户端执行登录操作
       const arg = await dofService.recoverLoginKey(loginKey, randKey, a);
       await dofService.runDofClient(arg);
-      setSuccessMsg("登录成功!");
-    } catch (err) {
-      setErrorMsg(err as any);
-      setLoading(false);
-      return;
-    }
 
-    try {
-      await save_account();
+      // 记住密码
+      if (isRememberPassword) {
+        await save_account();
+      } else {
+        await FileUtils.deleteFile(ACCOUNT_FILE);
+      }
+
+      setSuccessMsg("登录成功!");
     } catch (err) {
       setErrorMsg(err as any);
       setLoading(false);
@@ -130,6 +103,11 @@ const Login: React.FC = () => {
     await CommonUtils.sleep(2000);
     setLoading(false);
     await exit(0);
+  };
+
+  const cleanAlertMsg = () => {
+    setErrorMsg("");
+    setSuccessMsg("");
   };
 
   return (
@@ -148,7 +126,7 @@ const Login: React.FC = () => {
                 type="text"
                 value={username}
                 onChange={(e) => {
-                  setErrorMsg("");
+                  cleanAlertMsg();
                   setUsername(e.target.value);
                 }}
                 className="input input-bordered w-full"
@@ -163,7 +141,7 @@ const Login: React.FC = () => {
                 type="password"
                 value={password}
                 onChange={(e) => {
-                  setErrorMsg("");
+                  cleanAlertMsg();
                   setPassword(e.target.value);
                 }}
                 className="input input-bordered w-full"

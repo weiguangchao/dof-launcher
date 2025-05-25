@@ -14,6 +14,10 @@ class FileUtils {
   static async writeFile(fileName: string, content: string) {
     await invoke("write_file", { fileName, content });
   }
+
+  static async deleteFile(fileName: string) {
+    await invoke("delete_file", { fileName });
+  }
 }
 
 export default FileUtils;

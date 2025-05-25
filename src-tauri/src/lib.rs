@@ -55,6 +55,13 @@ fn read_file(file_name: String) -> Result<String, String> {
     Ok(content)
 }
 
+#[tauri::command]
+fn delete_file(file_name: String) -> Result<(), String> {
+    let exe_path = env::current_exe().map_err(|e| e.to_string())?;
+    let target_file = exe_path.parent().unwrap().join(&file_name);
+    fs::remove_file(target_file).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -65,7 +72,8 @@ pub fn run() {
             get_exe_dir,
             run_dof_client,
             write_file,
-            read_file
+            read_file,
+            delete_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
