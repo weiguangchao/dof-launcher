@@ -16,7 +16,12 @@ fn get_exe_dir() -> Result<String, String> {
 fn run_dof_client(exe_name: String, arg: String) -> Result<(), String> {
     // 获取当前可执行文件路径
     let exe_path = env::current_exe().map_err(|e| e.to_string())?;
-    let target_exe = exe_path.join(&exe_name);
+    // 获取父目录（文件夹）路径
+    let parent_dir = exe_path
+        .parent()
+        .ok_or_else(|| "Failed to get parent directory".to_string())?;
+
+    let target_exe = parent_dir.join(&exe_name);
     // 检查文件否存在
     if !target_exe.exists() {
         return Err(format!("{} 不在登陆器目录下!", exe_name));
