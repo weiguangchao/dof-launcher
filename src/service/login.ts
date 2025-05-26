@@ -1,9 +1,11 @@
 import RequestUtils from "../utils/request";
+import dofService from "./dof";
 
 class LoginService {
   async register(username: string, password: string) {
+    const serverIp = await dofService.load0627ServerIp();
     const response = await RequestUtils.post(
-      `${import.meta.env.VITE_GATEWAY_URL}/register`,
+      `http://${serverIp}/register`,
       JSON.stringify({
         username,
         password,
@@ -13,8 +15,9 @@ class LoginService {
   }
 
   async login(username: string, password: string) {
+    const serverIp = await dofService.load0627ServerIp();
     const response = await RequestUtils.post(
-      `${import.meta.env.VITE_GATEWAY_URL}/login`,
+      `http://${serverIp}/login`,
       JSON.stringify({
         username,
         password,

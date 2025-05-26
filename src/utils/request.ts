@@ -1,5 +1,7 @@
 import { fetch } from "@tauri-apps/plugin-http";
 
+const CONNECT_TIMEOUT = 5000;
+
 class RequestUtils {
   static async post(url: string, body?: any, headers?: Record<string, string>) {
     return this.request(url, "POST", body, {
@@ -18,6 +20,7 @@ class RequestUtils {
       method,
       body,
       headers,
+      connectTimeout: CONNECT_TIMEOUT,
     });
     return response.json();
   }

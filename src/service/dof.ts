@@ -1,6 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import * as aes from "ethereum-cryptography/aes.js";
 import { bytesToUtf8, hexToBytes } from "ethereum-cryptography/utils.js";
+import FileUtils from "../utils/file";
+
+const ACCOUNT_FILE = "account.json";
+const CONFIG_0627 = "DNF.toml";
 
 class DofService {
   async recoverLoginKey(loginKey: string, randKey: string, a: string) {
@@ -27,6 +31,36 @@ class DofService {
       exeName: "dnf.exe",
       arg,
     });
+  }
+
+  async loadAccount() {
+    return FileUtils.readFile(ACCOUNT_FILE);
+  }
+
+  async saveAccount(username: string, password: string) {
+    return FileUtils.writeFile(
+      ACCOUNT_FILE,
+      JSON.stringify({ username, password })
+    );
+  }
+
+  async deleteAccount() {
+    return FileUtils.deleteFile(ACCOUNT_FILE);
+  }
+
+  async load0627ServerIp() {
+    try {
+      const content = await FileUtils.readFile(CONFIG_0627);
+      if (content) {
+        const regex = /"服务器地址"\s*=\s*"((?:\d{1,3}\.){3}\d{1,3})"/;
+        const match = content.match(regex);
+        if (match) {
+          return match[1];
+        }
+      }
+    } catch (err) {}
+
+    throw new Error("请使用0627大合集或检查大合集配置文件是否正确!");
   }
 }
 

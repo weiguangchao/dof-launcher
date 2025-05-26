@@ -6,9 +6,6 @@ import SuccessMsgAlert from "../component/SuccessMsgAlert";
 import dofService from "../service/dof";
 import loginService from "../service/login";
 import CommonUtils from "../utils/common";
-import FileUtils from "../utils/file";
-
-const ACCOUNT_FILE = "account.json";
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -21,45 +18,39 @@ const Login: React.FC = () => {
 
   useEffect(() => {
     const init = async () => {
-      await load_account();
+      await loadAccount();
     };
 
     init();
   }, []);
 
-  const load_account = async () => {
+  const loadAccount = async () => {
     try {
-      const content = await FileUtils.readFile(ACCOUNT_FILE);
+      const content = await dofService.loadAccount();
       if (!content) {
         return;
       }
 
       const account = JSON.parse(content);
-      if (!account?.username || !account?.password) {
+      if (account?.username && account?.password) {
         return;
       }
 
       setUsername(account.username);
       setPassword(account.password);
-    } catch (err) {}
+    } catch (_) {}
   };
 
-  const save_account = async () => {
+  const saveAccount = async () => {
     try {
-      await FileUtils.writeFile(
-        ACCOUNT_FILE,
-        JSON.stringify({
-          username,
-          password,
-        })
-      );
-    } catch (err) {
-      setErrorMsg(err as any);
-    }
+      await dofService.saveAccount(username, password);
+    } catch (_) {}
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    cleanAlertMsg();
 
     if (username.length < 6 || password.length < 8) {
       setErrorMsg("用户名长度至少6位，密码长度至少8位");
@@ -90,14 +81,14 @@ const Login: React.FC = () => {
 
       // 记住密码
       if (isRememberPassword) {
-        await save_account();
+        await saveAccount();
       } else {
-        await FileUtils.deleteFile(ACCOUNT_FILE);
+        await dofService.deleteAccount();
       }
 
       setSuccessMsg("登录成功!");
-    } catch (err) {
-      setErrorMsg(err as any);
+    } catch (err: any) {
+      setErrorMsg(err?.message || "登录失败!");
       setLoading(false);
       return;
     }

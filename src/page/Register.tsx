@@ -16,6 +16,8 @@ const Login: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    cleanAlertMsg();
+
     if (username.length < 6 || password.length < 8) {
       setErrorMsg("用户名长度至少6位，密码长度至少8位");
       return;
@@ -35,8 +37,8 @@ const Login: React.FC = () => {
       } else {
         setErrorMsg(response.msg);
       }
-    } catch (error) {
-      setErrorMsg("服务器连接失败!");
+    } catch (_) {
+      setErrorMsg("注册失败!");
     }
 
     setLoading(false);
