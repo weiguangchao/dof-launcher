@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ErrorMsgAlert from "../component/ErrorMsgAlert";
 import SuccessMsgAlert from "../component/SuccessMsgAlert";
+import dofService from "../service/dof";
 import loginService from "../service/login";
+import CommonUtils from "../utils/common";
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -34,6 +36,11 @@ const Login: React.FC = () => {
       const response = await loginService.register(username, password);
       if (response.code === 200) {
         setSuccessMsg("注册成功!");
+
+        // 自动记住账号密码
+        await dofService.saveAccount(username, password);
+        await CommonUtils.sleep(1500);
+        navigate("/login");
       } else {
         setErrorMsg(response.msg);
       }

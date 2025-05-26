@@ -7,8 +7,6 @@ import dofService from "../service/dof";
 import loginService from "../service/login";
 import CommonUtils from "../utils/common";
 
-const LOGIN_WAIT_TIME = 3000;
-
 const Login: React.FC = () => {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
@@ -86,7 +84,7 @@ const Login: React.FC = () => {
       return;
     }
 
-    await CommonUtils.sleep(LOGIN_WAIT_TIME);
+    await CommonUtils.sleep(3000);
     setLoading(false);
     await exit(0);
   };
