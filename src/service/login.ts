@@ -5,7 +5,7 @@ class LoginService {
   async register(username: string, password: string) {
     const serverIp = await dofService.load0627ServerIp();
     const response = await RequestUtils.post(
-      `http://${serverIp}/register`,
+      `${serverIp}/register`,
       JSON.stringify({
         username,
         password,
@@ -17,7 +17,7 @@ class LoginService {
   async login(username: string, password: string) {
     const serverIp = await dofService.load0627ServerIp();
     const response = await RequestUtils.post(
-      `http://${serverIp}/login`,
+      `${serverIp}/login`,
       JSON.stringify({
         username,
         password,

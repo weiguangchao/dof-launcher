@@ -16,7 +16,10 @@ class RequestUtils {
     body?: any,
     headers?: Record<string, string>
   ) {
-    const response = await fetch(url, {
+    // 默认添加http
+    const _url =
+      url.startsWith("http") || url.startsWith("https") ? url : `http://${url}`;
+    const response = await fetch(_url, {
       method,
       body,
       headers,
