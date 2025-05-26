@@ -8,7 +8,7 @@ function App() {
   return (
     <div className="flex flex-col h-screen bg-base-200">
       {/* 顶部 Logo */}
-      <div className="flex justify-center items-center p-4">
+      <div className="flex justify-center items-center p-4 mt-2 mb-2">
         <div className="flex items-center gap-4">
           <img src={logo} alt="logo" className="w-15 h-15" />
           <h1 className="text-3xl font-bold text-primary">DOF Launcher</h1>
