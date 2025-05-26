@@ -3,6 +3,8 @@ import * as aes from "ethereum-cryptography/aes.js";
 import { bytesToUtf8, hexToBytes } from "ethereum-cryptography/utils.js";
 import FileUtils from "../utils/file";
 
+const DEFAULT_PORT = 8000;
+
 const ACCOUNT_FILE = "account.json";
 const CONFIG_0627 = "DNF.toml";
 
@@ -52,10 +54,11 @@ class DofService {
     try {
       const content = await FileUtils.readFile(CONFIG_0627);
       if (content) {
-        const regex = /"服务器地址"\s*=\s*"((?:\d{1,3}\.){3}\d{1,3})"/;
+        const regex =
+          /"服务器地址"\s*=\s*"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})"/;
         const match = content.match(regex);
         if (match) {
-          return match[1];
+          return `${match[1]}:${DEFAULT_PORT}`;
         }
       }
     } catch (err) {}

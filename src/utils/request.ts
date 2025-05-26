@@ -4,7 +4,7 @@ const CONNECT_TIMEOUT = 5000;
 
 class RequestUtils {
   static async post(url: string, body?: any, headers?: Record<string, string>) {
-    return this.request(url, "POST", body, {
+    return RequestUtils.request(url, "POST", body, {
       "Content-Type": "application/json",
       ...headers,
     });
@@ -17,9 +17,11 @@ class RequestUtils {
     headers?: Record<string, string>
   ) {
     // 默认添加http
-    const _url =
-      url.startsWith("http") || url.startsWith("https") ? url : `http://${url}`;
-    const response = await fetch(_url, {
+    const url0 =
+      url.startsWith("https://") || url.startsWith("http://")
+        ? url
+        : `http://${url}`;
+    const response = await fetch(url0, {
       method,
       body,
       headers,

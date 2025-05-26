@@ -37,8 +37,8 @@ const Login: React.FC = () => {
       } else {
         setErrorMsg(response.msg);
       }
-    } catch (_) {
-      setErrorMsg("注册失败!");
+    } catch (err: any) {
+      setErrorMsg(err?.message ?? "注册失败!");
     }
 
     setLoading(false);
