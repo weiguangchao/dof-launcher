@@ -26,18 +26,9 @@ const Login: React.FC = () => {
 
   const loadAccount = async () => {
     try {
-      const content = await dofService.loadAccount();
-      if (!content) {
-        return;
-      }
-
-      const account = JSON.parse(content);
-      if (account?.username && account?.password) {
-        return;
-      }
-
-      setUsername(account.username);
-      setPassword(account.password);
+      const { username, password } = await dofService.loadAccount();
+      setUsername(username ?? "");
+      setPassword(password ?? "");
     } catch (_) {}
   };
 

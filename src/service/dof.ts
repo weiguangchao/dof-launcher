@@ -36,7 +36,18 @@ class DofService {
   }
 
   async loadAccount() {
-    return FileUtils.readFile(ACCOUNT_FILE);
+    const content = await FileUtils.readFile(ACCOUNT_FILE);
+    if (!content) {
+      return {};
+    }
+
+    const account = JSON.parse(content);
+    const username: string = account?.username;
+    const password: string = account?.password;
+    return {
+      username,
+      password,
+    };
   }
 
   async saveAccount(username: string, password: string) {
