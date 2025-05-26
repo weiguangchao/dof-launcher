@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "dof-launcher",
-        "width": 620,
-        "height": 560
+        "width": 400,
+        "height": 650
       }
     ],
     "security": {
