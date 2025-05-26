@@ -35,20 +35,19 @@ const Login: React.FC = () => {
     try {
       const response = await loginService.register(username, password);
       if (response.code === 200) {
-        setSuccessMsg("注册成功!");
+        setSuccessMsg("注册成功!即将跳转登录页面...");
 
         // 自动记住账号密码
         await dofService.saveAccount(username, password);
-        await CommonUtils.sleep(1500);
+        await CommonUtils.sleep(1000);
         navigate("/login");
       } else {
         setErrorMsg(response.msg);
       }
     } catch (err: any) {
       setErrorMsg(err?.message ?? "注册失败!");
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   const cleanAlertMsg = () => {
