@@ -9,21 +9,26 @@ const ACCOUNT_FILE = "account.json";
 const CONFIG_0627 = "DNF.toml";
 
 class DofService {
-  async recoverLoginKey(loginKey: string, randKey: string, a: string) {
+  async recoverLoginKey(loginKey: string, combinedKey: string, iv: string) {
     // 还原randKey
     const combinedKeyBytes = aes.decrypt(
-      hexToBytes(randKey),
+      hexToBytes(combinedKey),
       hexToBytes(import.meta.env.VITE_AES_KEY),
-      hexToBytes(a),
+      hexToBytes(iv),
       "aes-256-cbc"
     );
 
     // 获取前32个字节
-    const key = combinedKeyBytes.slice(0, 32);
+    const randKey = combinedKeyBytes.slice(0, 32);
     // 获取后16个字节
-    const iv = combinedKeyBytes.slice(-16);
+    const randIv = combinedKeyBytes.slice(-16);
     // 解密loginKey
-    const decrypted = aes.decrypt(hexToBytes(loginKey), key, iv, "aes-256-cbc");
+    const decrypted = aes.decrypt(
+      hexToBytes(loginKey),
+      randKey,
+      randIv,
+      "aes-256-cbc"
+    );
 
     return bytesToUtf8(decrypted);
   }

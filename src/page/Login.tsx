@@ -52,14 +52,14 @@ const Login: React.FC = () => {
 
     try {
       let loginKey = "";
-      let randKey = "";
-      let a = "";
+      let combinedKey = "";
+      let iv = "";
 
       const response = await loginService.login(username, password);
       if (response.code === 200) {
         loginKey = response.data.login_key;
-        randKey = response.data.rand_key;
-        a = response.data.a;
+        combinedKey = response.data.rand_key;
+        iv = response.data.iv;
       } else {
         setErrorMsg(response.msg);
         setLoading(false);
@@ -67,7 +67,7 @@ const Login: React.FC = () => {
       }
 
       // 调用客户端执行登录操作
-      const arg = await dofService.recoverLoginKey(loginKey, randKey, a);
+      const arg = await dofService.recoverLoginKey(loginKey, combinedKey, iv);
       await dofService.runDofClient(arg);
 
       // 记住密码
