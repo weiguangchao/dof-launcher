@@ -34,10 +34,14 @@ class DofService {
   }
 
   async runDofClient(arg: string) {
-    await invoke("run_dof_client", {
-      exeName: "dnf.exe",
-      arg,
-    });
+    try {
+      await invoke("run_dof_client", {
+        exeName: "dnf.exe",
+        arg,
+      });
+    } catch (err) {
+      throw new Error(err?.toString());
+    }
   }
 
   async loadAccount() {
