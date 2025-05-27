@@ -57,7 +57,7 @@ const Login: React.FC = () => {
       const response = await loginService.login(username, password);
       if (response.code === 200) {
         loginKey = response.data.login_key;
-        combinedKey = response.data.rand_key;
+        combinedKey = response.data.combined_key;
         iv = response.data.iv;
       } else {
         setErrorMsg(response.msg);
