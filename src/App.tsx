@@ -16,12 +16,23 @@ function App() {
       </div>
 
       {/* 主内容区域 */}
-      <div className="flex-1 p-8 pt-0">
+      <div className="flex-1 p-6 pt-0">
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/" element={<Navigate to="/login" replace />} />
         </Routes>
+      </div>
+      <div className="text-center text-gray-500 text-sm py-2">
+        Made with ❤️ by{" "}
+        <a
+          href="https://github.com/weiguangchao"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-gray-700"
+        >
+          weiguangchao
+        </a>
       </div>
     </div>
   );

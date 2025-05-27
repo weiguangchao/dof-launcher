@@ -77,8 +77,9 @@ class DofService {
         const regex =
           /"服务器地址"\s*=\s*"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})"/;
         const match = content.match(regex);
-        if (match) {
-          return `${match[1]}:${DEFAULT_PORT}`;
+        const ip = match?.[1];
+        if (ip) {
+          return `${ip}:${DEFAULT_PORT}`;
         }
       }
     } catch (err) {}

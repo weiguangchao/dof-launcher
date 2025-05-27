@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import ErrorMsgAlert from "../component/ErrorMsgAlert";
-import SuccessMsgAlert from "../component/SuccessMsgAlert";
+import MessageAlert from "../component/MessageAlert";
 import dofService from "../service/dof";
 import loginService from "../service/login";
 import CommonUtils from "../utils/common";
@@ -140,8 +139,8 @@ const Login: React.FC = () => {
         </div>
       </div>
       <div className="w-full">
-        {errorMsg && <ErrorMsgAlert errorMsg={errorMsg} />}
-        {successMsg && <SuccessMsgAlert successMsg={successMsg} />}
+        {errorMsg && <MessageAlert message={errorMsg} success={false} />}
+        {successMsg && <MessageAlert message={successMsg} success={true} />}
       </div>
     </div>
   );
