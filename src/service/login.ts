@@ -6,7 +6,7 @@ import dofService from "./dof";
 class LoginService {
   async register(username: string, password: string) {
     const serverIp = await dofService.load0627ServerIp();
-    const authParams = await this.generateAuthParams({ username, password });
+    const authParams = this.generateAuthParams({ username, password });
 
     const response = await RequestUtils.post(
       `${serverIp}/register`,
@@ -21,7 +21,7 @@ class LoginService {
 
   async login(username: string, password: string) {
     const serverIp = await dofService.load0627ServerIp();
-    const authParams = await this.generateAuthParams({ username, password });
+    const authParams = this.generateAuthParams({ username, password });
 
     const response = await RequestUtils.post(
       `${serverIp}/login`,
@@ -34,7 +34,7 @@ class LoginService {
     return response;
   }
 
-  private async generateAuthParams(params?: Record<string, string>) {
+  private generateAuthParams(params?: Record<string, string>) {
     const timestamp = Math.floor(Date.now() / 1000);
     const nonce = StringUtils.getRandomString(6);
 
