@@ -83,8 +83,9 @@ const Login: React.FC = () => {
       return;
     }
 
-    await CommonUtils.sleep(4000);
+    await CommonUtils.sleep(2500);
     setLoading(false);
+
     await exit(0);
   };
 
