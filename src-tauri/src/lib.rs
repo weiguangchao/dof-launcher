@@ -1,3 +1,4 @@
+use encoding_rs::GBK;
 use std::{env, fs};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -57,7 +58,25 @@ fn read_file(file_name: String) -> Result<String, String> {
 
     let target_file = parent_dir.join(&file_name);
     let content = fs::read_to_string(target_file).map_err(|e| e.to_string())?;
+
     Ok(content)
+}
+
+#[tauri::command]
+fn read_gbk_file(file_name: String) -> Result<String, String> {
+    let exe_path = env::current_exe().map_err(|e| e.to_string())?;
+    let parent_dir = exe_path
+        .parent()
+        .ok_or_else(|| "Failed to get parent directory".to_string())?;
+
+    let target_file = parent_dir.join(&file_name);
+    let bytes = fs::read(&target_file).map_err(|e| e.to_string())?;
+    let (decoded, _, had_errors) = GBK.decode(&bytes);
+    if had_errors {
+        return Err("GBK 解码失败".to_string());
+    } else {
+        return Ok(decoded.into_owned());
+    }
 }
 
 #[tauri::command]
@@ -78,6 +97,7 @@ pub fn run() {
             run_dof_client,
             write_file,
             read_file,
+            read_gbk_file,
             delete_file
         ])
         .run(tauri::generate_context!())

@@ -830,6 +830,7 @@ dependencies = [
 name = "dof-launcher"
 version = "0.0.1"
 dependencies = [
+ "encoding_rs",
  "serde",
  "serde_json",
  "tauri",

@@ -6,7 +6,7 @@ import FileUtils from "../utils/file";
 const DEFAULT_PORT = 8000;
 
 const ACCOUNT_FILE = "account.json";
-const CONFIG_0627 = "DNF.toml";
+const CONFIG_FILE = "dnf.ini";
 
 class DofService {
   async recoverLoginKey(loginKey: string, combinedKey: string, iv: string) {
@@ -72,16 +72,18 @@ class DofService {
 
   async loadServerIp() {
     try {
-      const content = await FileUtils.readFile(CONFIG_0627);
+      const content = await FileUtils.readGbkFile(CONFIG_FILE);
       if (content) {
-        const regex = /"服务器IP"\s*=\s*"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})"/;
+        const regex = /服务器IP\s*=\s*(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/;
         const match = content.match(regex);
         const ip = match?.[1];
         if (ip) {
           return `${ip}:${DEFAULT_PORT}`;
         }
       }
-    } catch (err) {}
+    } catch (err) {
+      throw new Error(err?.toString());
+    }
 
     throw new Error("请用配套客户端!");
   }

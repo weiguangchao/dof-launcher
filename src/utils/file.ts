@@ -19,6 +19,15 @@ class FileUtils {
     }
   }
 
+  static async readGbkFile(fileName: string) {
+    try {
+      const content: string = await invoke("read_gbk_file", { fileName });
+      return content;
+    } catch (err) {
+      throw new Error(err?.toString());
+    }
+  }
+
   static async writeFile(fileName: string, content: string) {
     try {
       await invoke("write_file", { fileName, content });
