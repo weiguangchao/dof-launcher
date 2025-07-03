@@ -70,12 +70,11 @@ class DofService {
     return FileUtils.deleteFile(ACCOUNT_FILE);
   }
 
-  async load0627ServerIp() {
+  async loadServerIp() {
     try {
       const content = await FileUtils.readFile(CONFIG_0627);
       if (content) {
-        const regex =
-          /"服务器地址"\s*=\s*"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})"/;
+        const regex = /"服务器IP"\s*=\s*"(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})"/;
         const match = content.match(regex);
         const ip = match?.[1];
         if (ip) {
@@ -84,7 +83,7 @@ class DofService {
       }
     } catch (err) {}
 
-    throw new Error("请使用0627大合集或检查大合集配置文件是否正确!");
+    throw new Error("请用配套客户端!");
   }
 }
 
