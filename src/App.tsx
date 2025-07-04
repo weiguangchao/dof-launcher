@@ -24,7 +24,7 @@ function App() {
         </Routes>
       </div>
       <div className="text-center text-gray-500 text-sm py-2">
-        Made with ❤️ by{" "}
+        Version: {import.meta.env.VITE_APP_VERSION} ❤️ by{" "}
         <a
           href="https://github.com/weiguangchao"
           target="_blank"
