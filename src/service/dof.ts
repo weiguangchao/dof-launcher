@@ -3,10 +3,8 @@ import * as aes from "ethereum-cryptography/aes.js";
 import { bytesToUtf8, hexToBytes } from "ethereum-cryptography/utils.js";
 import FileUtils from "../utils/file";
 
-const DEFAULT_PORT = 8000;
-
+const CONFIG_FILE = "DNF.toml";
 const ACCOUNT_FILE = "account.json";
-const CONFIG_FILE = "dnf.ini";
 
 class DofService {
   async recoverLoginKey(loginKey: string, combinedKey: string, iv: string) {
@@ -72,20 +70,17 @@ class DofService {
 
   async loadServerIp() {
     try {
-      const content = await FileUtils.readGbkFile(CONFIG_FILE);
+      const content = await FileUtils.readFile(CONFIG_FILE);
       if (content) {
-        const regex = /服务器IP\s*=\s*(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/;
+        const regex = /"服务器地址"\s*=\s*"((?:\d{1,3}\.){3}\d{1,3})"/;
         const match = content.match(regex);
-        const ip = match?.[1];
-        if (ip) {
-          return `${ip}:${DEFAULT_PORT}`;
+        if (match) {
+          return match[1];
         }
       }
-    } catch (err) {
-      throw new Error(err?.toString());
-    }
+    } catch (err) {}
 
-    throw new Error("请用配套客户端!");
+    throw new Error("请使用0627大合集或检查大合集配置文件是否正确!");
   }
 }
 
