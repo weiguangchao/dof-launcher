@@ -20,6 +20,8 @@ yarn tauri build --bundles app
 
 Windows 打包
 
+参考：https://v2.tauri.app/distribute/windows-installer/#build-windows-apps-on-linux-and-macos
+
 ```bash
 yarn tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc
 ```
