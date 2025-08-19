@@ -24,6 +24,7 @@ yarn tauri build --bundles app
 
 ```bash
 brew install nsis
+brew install llvm
 rustup target add x86_64-pc-windows-msvc
 cargo install --locked cargo-xwin
 ```
