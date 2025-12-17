@@ -5,7 +5,7 @@
 开发环境启动
 
 ```bash
-yarn tauri dev
+npm run tauri dev
 ```
 
 ## 打包
@@ -13,7 +13,7 @@ yarn tauri dev
 ### macOS 打包
 
 ```bash
-yarn tauri build --bundles app
+npm run tauri build --bundles app
 ```
 
 ### Windows 打包
@@ -32,5 +32,5 @@ cargo install --locked cargo-xwin
 打包
 
 ```bash
-yarn tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc
+npm run tauri build -- --runner cargo-xwin --target x86_64-pc-windows-msvc
 ```
