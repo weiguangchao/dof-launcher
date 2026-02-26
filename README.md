@@ -13,7 +13,7 @@ npm run tauri dev
 ### macOS 打包
 
 ```bash
-npm run tauri build --bundles app
+npm run tauri -- build --bundles app
 ```
 
 ### Windows 打包
