@@ -14,7 +14,7 @@ class RequestUtils {
     url: string,
     method: "GET" | "POST",
     body?: any,
-    headers?: Record<string, string>
+    headers?: Record<string, string>,
   ) {
     // 默认添加http
     const url0 =

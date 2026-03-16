@@ -33,7 +33,7 @@ const Login: React.FC = () => {
 
     try {
       const response = await loginService.register(username, password);
-      if (response.code === 200) {
+      if (response.code === 0) {
         setSuccessMsg("注册成功!即将跳转登录页面...");
 
         // 自动记住账号密码
