@@ -1,6 +1,28 @@
 # DOF LAUNCH
 
+## 版本
+
+rust
+
+```bash
+rustc --version
+rustc 1.94.0 (4a4ef493e 2026-03-02)
+```
+
+node.js
+
+```bash
+node -v
+v24.14.0
+```
+
 ## 开发
+
+环境变量
+
+```bash
+VITE_AES_KEY=12345678
+```
 
 开发环境启动
 
