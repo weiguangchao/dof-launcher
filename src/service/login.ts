@@ -14,7 +14,7 @@ class LoginService {
         username,
         password,
         ...authParams,
-      })
+      }),
     );
     return response;
   }
@@ -29,12 +29,12 @@ class LoginService {
         username,
         password,
         ...authParams,
-      })
+      }),
     );
     return response;
   }
 
-  private generateAuthParams(params?: Record<string, string>) {
+  private generateAuthParams(params?: Record<string, string | number>) {
     const timestamp = Math.floor(Date.now() / 1000);
     const nonce = StringUtils.getRandomString(6);
 
