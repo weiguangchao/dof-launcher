@@ -120,7 +120,7 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
 
   return (
     <dialog className="modal modal-open">
-      <div className="modal-box w-11/12 max-w-md">
+      <div className="modal-box w-11/12 max-w-sm">
         {/* 标题 */}
         <div className="flex justify-between items-center mb-3">
           <h3 className="font-bold text-lg">服务器设置</h3>
