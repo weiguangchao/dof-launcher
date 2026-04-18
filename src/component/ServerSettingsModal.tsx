@@ -22,7 +22,6 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
     success: boolean;
     message: string;
   } | null>(null);
-  const [testSuccess, setTestSuccess] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -36,7 +35,6 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
       setIp(savedIp);
       setPort(savedPort);
       setTestResult(null);
-      setTestSuccess(false);
       setIpError("");
       setPortError("");
     } catch (_) {}
@@ -105,15 +103,9 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
     if (!ipValid || !portValid) return;
 
     setIsTesting(true);
-    setTestSuccess(false);
     const result = await pingService.ping(ip, port);
     setTestResult(result);
     setIsTesting(false);
-
-    if (result.success) {
-      setTestSuccess(true);
-      setTimeout(() => setTestSuccess(false), 2000);
-    }
   };
 
   const handleSave = async () => {
@@ -130,7 +122,7 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
     <dialog className="modal modal-open">
       <div className="modal-box w-11/12 max-w-md">
         {/* 标题 */}
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex justify-between items-center mb-3">
           <h3 className="font-bold text-lg">服务器设置</h3>
           <button
             onClick={onClose}
@@ -141,21 +133,72 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
         </div>
 
         {/* IP 输入 */}
-        <div className="form-control">
+        <div className="form-control w-full">
           <label className="label">
             <span className="label-text">服务器IP</span>
           </label>
-          <input
-            type="text"
-            value={ip}
-            onChange={handleIpChange}
-            className={`input input-bordered w-full ${ipError ? "input-error" : ""}`}
-            placeholder="192.168.1.100"
-          />
+          <label className={`input input-bordered flex items-center gap-2 ${ipError ? "input-error" : ""}`}>
+            <input
+              type="text"
+              value={ip}
+              onChange={handleIpChange}
+              className="grow"
+              placeholder="仅支持 IP 地址格式，如 192.168.1.100"
+            />
+            <button
+              onClick={handleTestConnection}
+              className={`btn btn-sm ${isTesting ? "loading" : "btn-ghost"}`}
+              disabled={isTesting || !ip || !!ipError || !!portError}
+            >
+              {isTesting ? "" : "测试连接"}
+            </button>
+          </label>
           <label className="label">
-            <span className="label-text-alt text-base-content/60">
-              仅支持 IP 地址格式
-            </span>
+            {testResult && (
+              <span
+                className={`label-text-alt flex items-center gap-1 ${
+                  testResult.success ? "text-success" : "text-error"
+                }`}
+              >
+                {testResult.success ? (
+                  <>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                    连接成功
+                  </>
+                ) : (
+                  <>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                    连接失败
+                  </>
+                )}
+              </span>
+            )}
           </label>
           {ipError && (
             <label className="label">
@@ -165,7 +208,7 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
         </div>
 
         {/* 端口输入 */}
-        <div className="form-control mt-4">
+        <div className="form-control w-full mt-4">
           <label className="label">
             <span className="label-text">服务器端口</span>
           </label>
@@ -185,29 +228,10 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
           )}
         </div>
 
-        {/* 测试结果 */}
-        {testResult && (
-          <div
-            className={`alert mt-4 ${testResult.success ? "alert-success" : "alert-error"}`}
-          >
-            <span>{testResult.message}</span>
-          </div>
-        )}
-
         {/* 操作按钮 */}
         <div className="modal-action">
           <button onClick={onClose} className="btn">
             取消
-          </button>
-          <button
-            onClick={handleTestConnection}
-            className={`btn btn-outline ${testSuccess ? "btn-success" : ""}`}
-            disabled={isTesting || !ip || !!ipError || !!portError}
-          >
-            {isTesting && (
-              <span className="loading loading-spinner loading-sm"></span>
-            )}
-            测试连接
           </button>
           <button
             onClick={handleSave}
