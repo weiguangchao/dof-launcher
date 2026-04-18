@@ -5,11 +5,11 @@ import { configService } from "./config";
 
 class LoginService {
   async register(username: string, password: string) {
-    const serverIp = await configService.getUrl();
+    const { ip, port } = await configService.getEndpoint();
     const authParams = this.generateAuthParams({ username, password });
 
     const response = await RequestUtils.post(
-      `${serverIp}/register`,
+      `${ip}:${port}/register`,
       JSON.stringify({
         username,
         password,
@@ -20,11 +20,11 @@ class LoginService {
   }
 
   async login(username: string, password: string) {
-    const serverIp = await configService.getUrl();
+    const { ip, port } = await configService.getEndpoint();
     const authParams = this.generateAuthParams({ username, password });
 
     const response = await RequestUtils.post(
-      `${serverIp}/login`,
+      `${ip}:${port}/login`,
       JSON.stringify({
         username,
         password,

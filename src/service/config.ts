@@ -5,7 +5,8 @@ const CONFIG_FILE = "dof-launcher.json";
 export interface DofConfig {
   username?: string;
   password?: string;
-  url?: string;
+  ip?: string;
+  port?: number;
 }
 
 class ConfigService {
@@ -65,9 +66,21 @@ class ConfigService {
     }
   }
 
-  async getUrl() {
+  async getEndpoint() {
     const config = await this.getConfig();
-    return config?.url;
+    return {
+      ip: config?.ip || "",
+      port: config?.port || 8000,
+    };
+  }
+
+  async saveEndpoint(ip: string, port: number) {
+    const existingConfig = await this.getConfig();
+    return this.saveConfig({
+      ...existingConfig,
+      ip,
+      port,
+    });
   }
 }
 

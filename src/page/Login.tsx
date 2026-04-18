@@ -2,6 +2,7 @@ import { exit } from "@tauri-apps/plugin-process";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MessageAlert from "../component/MessageAlert";
+import ServerSettingsModal from "../component/ServerSettingsModal";
 import { dofService } from "../service/dof";
 import { configService } from "../service/config";
 import loginService from "../service/login";
@@ -15,6 +16,7 @@ const Login: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   useEffect(() => {
     const init = async () => {
@@ -95,32 +97,65 @@ const Login: React.FC = () => {
     setSuccessMsg("");
   };
 
+  const handleServerSave = async (ip: string, port: number) => {
+    await configService.saveEndpoint(ip, port);
+    setIsSettingsOpen(false);
+  };
+
   return (
     <div className="flex flex-col items-center justify-center">
       <div className="card w-full max-w-2xl bg-base-100 shadow-xl">
         <div className="card-body">
           <div className="flex justify-between items-center mb-6">
             <h2 className="card-title text-3xl font-bold">登录</h2>
-            <button
-              onClick={() => navigate("/register")}
-              className="btn btn-ghost btn-circle tooltip tooltip-left"
-              data-tip="注册"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
+            <div className="flex gap-2">
+              <button
+                onClick={() => setIsSettingsOpen(true)}
+                className="btn btn-ghost btn-circle tooltip tooltip-left"
+                data-tip="服务器设置"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-                />
-              </svg>
-            </button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
+              </button>
+              <button
+                onClick={() => navigate("/register")}
+                className="btn btn-ghost btn-circle tooltip tooltip-left"
+                data-tip="注册"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+                  />
+                </svg>
+              </button>
+            </div>
           </div>
           <form onSubmit={handleSubmit}>
             <div className="form-control w-full">
@@ -182,6 +217,12 @@ const Login: React.FC = () => {
         {errorMsg && <MessageAlert message={errorMsg} success={false} />}
         {successMsg && <MessageAlert message={successMsg} success={true} />}
       </div>
+
+      <ServerSettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        onSave={handleServerSave}
+      />
     </div>
   );
 };
