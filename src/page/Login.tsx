@@ -103,8 +103,8 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center">
-      <div className="card w-full max-w-2xl bg-base-100 shadow-xl">
+    <div className="flex w-full min-w-0 flex-col items-center justify-center">
+      <div className="card w-full min-w-0 max-w-2xl bg-base-100 shadow-xl">
         <div className="card-body">
           <div className="flex justify-between items-center mb-6">
             <h2 className="card-title text-3xl font-bold">登录</h2>

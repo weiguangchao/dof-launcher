@@ -119,11 +119,23 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <dialog className="modal modal-open">
-      <div className="modal-box w-11/12 max-w-sm">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        className="w-full max-w-sm rounded-box bg-base-100 p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="server-settings-title"
+      >
         {/* 标题 */}
         <div className="flex justify-between items-center mb-3">
-          <h3 className="font-bold text-lg">服务器设置</h3>
+          <h3 id="server-settings-title" className="font-bold text-lg">
+            服务器设置
+          </h3>
           <button
             onClick={onClose}
             className="btn btn-sm btn-circle btn-ghost"
@@ -242,7 +254,7 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
           </button>
         </div>
       </div>
-    </dialog>
+    </div>
   );
 };
 

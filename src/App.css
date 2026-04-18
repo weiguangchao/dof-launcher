@@ -1,7 +1,2 @@
 @import "tailwindcss";
 @plugin "daisyui";
-
-/* 防止 modal 打开时滚动条消失导致的布局偏移 */
-:root:has(.modal-open) {
-  scrollbar-gutter: stable;
-}
