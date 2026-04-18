@@ -1,10 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import * as aes from "ethereum-cryptography/aes.js";
 import { bytesToUtf8, hexToBytes } from "ethereum-cryptography/utils.js";
-import FileUtils from "../utils/file";
-
-const CONFIG_FILE = "DNF.toml";
-const ACCOUNT_FILE = "account.json";
 
 class DofService {
   async recoverLoginKey(loginKey: string, combinedKey: string, iv: string) {
@@ -13,7 +9,7 @@ class DofService {
       hexToBytes(combinedKey),
       hexToBytes(import.meta.env.VITE_AES_KEY),
       hexToBytes(iv),
-      "aes-256-cbc"
+      "aes-256-cbc",
     );
 
     // 获取前32个字节
@@ -25,7 +21,7 @@ class DofService {
       hexToBytes(loginKey),
       randKey,
       randIv,
-      "aes-256-cbc"
+      "aes-256-cbc",
     );
 
     return bytesToUtf8(decrypted);
@@ -41,48 +37,6 @@ class DofService {
       throw new Error(err?.toString());
     }
   }
-
-  async loadAccount() {
-    const content = await FileUtils.readFile(ACCOUNT_FILE);
-    if (!content) {
-      return {};
-    }
-
-    const account = JSON.parse(content);
-    const username: string = account?.username;
-    const password: string = account?.password;
-    return {
-      username,
-      password,
-    };
-  }
-
-  async saveAccount(username: string, password: string) {
-    return FileUtils.writeFile(
-      ACCOUNT_FILE,
-      JSON.stringify({ username, password })
-    );
-  }
-
-  async deleteAccount() {
-    return FileUtils.deleteFile(ACCOUNT_FILE);
-  }
-
-  async loadServerIp() {
-    try {
-      const content = await FileUtils.readFile(CONFIG_FILE);
-      if (content) {
-        const regex = /"服务器地址"\s*=\s*"((?:\d{1,3}\.){3}\d{1,3})"/;
-        const match = content.match(regex);
-        if (match) {
-          return match[1] + ":8000";
-        }
-      }
-    } catch (err) {}
-
-    throw new Error("请使用0627大合集或检查大合集配置文件是否正确!");
-  }
 }
 
-const dofService = new DofService();
-export default dofService;
+export const dofService = new DofService();

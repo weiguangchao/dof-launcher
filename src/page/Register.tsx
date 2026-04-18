@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MessageAlert from "../component/MessageAlert";
-import dofService from "../service/dof";
+import { configService } from "../service/config";
 import loginService from "../service/login";
 import CommonUtils from "../utils/common";
 
@@ -37,7 +37,7 @@ const Login: React.FC = () => {
         setSuccessMsg("注册成功!即将跳转登录页面...");
 
         // 自动记住账号密码
-        await dofService.saveAccount(username, password);
+        await configService.saveAccount(username, password);
         await CommonUtils.sleep(1000);
         navigate("/login");
       } else {

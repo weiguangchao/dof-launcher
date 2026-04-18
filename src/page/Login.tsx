@@ -2,7 +2,8 @@ import { exit } from "@tauri-apps/plugin-process";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MessageAlert from "../component/MessageAlert";
-import dofService from "../service/dof";
+import { dofService } from "../service/dof";
+import { configService } from "../service/config";
 import loginService from "../service/login";
 import CommonUtils from "../utils/common";
 
@@ -25,7 +26,7 @@ const Login: React.FC = () => {
 
   const loadAccount = async () => {
     try {
-      const { username, password } = await dofService.loadAccount();
+      const { username, password } = await configService.getAccount();
       setUsername(username ?? "");
       setPassword(password ?? "");
     } catch (_) {}
@@ -33,7 +34,7 @@ const Login: React.FC = () => {
 
   const saveAccount = async () => {
     try {
-      await dofService.saveAccount(username, password);
+      await configService.saveAccount(username, password);
     } catch (_) {}
   };
 
@@ -73,7 +74,7 @@ const Login: React.FC = () => {
       if (isRememberPassword) {
         await saveAccount();
       } else {
-        await dofService.deleteAccount();
+        await configService.deleteAccount();
       }
 
       setSuccessMsg("登录成功!");
