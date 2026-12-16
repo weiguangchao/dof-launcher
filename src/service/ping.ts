@@ -1,6 +1,4 @@
-import { fetch } from "@tauri-apps/plugin-http";
-
-const CONNECT_TIMEOUT = 5000;
+import RequestUtils from "../utils/request";
 
 interface PingResult {
   success: boolean;
@@ -8,41 +6,35 @@ interface PingResult {
 }
 
 class PingService {
-  /**
-   * 测试服务器连接
-   * 请求 ip:port/ping 接口，成功返回 "pang" 字符串
-   */
   async ping(ip: string, port: number): Promise<PingResult> {
     try {
-      const url = `http://${ip}:${port}/ping`;
-      const response = await fetch(url, {
+      const response = await RequestUtils.request({
+        url: `http://${ip}:${port}/ping`,
         method: "GET",
-        connectTimeout: CONNECT_TIMEOUT,
       });
 
-      if (!response.ok) {
+      if (response.status < 200 || response.status >= 300) {
         return {
           success: false,
           message: `服务器返回错误: ${response.status}`,
         };
       }
 
-      const text = await response.text();
-      if (text === "pang") {
+      if (response.body === "pang") {
         return {
           success: true,
           message: "连接成功！服务器响应正常",
         };
-      } else {
-        return {
-          success: false,
-          message: `服务器响应异常: ${text}`,
-        };
       }
-    } catch (error: any) {
       return {
         success: false,
-        message: `连接失败: ${error.message || "网络错误"}`,
+        message: `服务器响应异常: ${response.body}`,
+      };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "网络错误";
+      return {
+        success: false,
+        message: `连接失败: ${reason}`,
       };
     }
   }

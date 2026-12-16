@@ -1,13 +1,8 @@
 # DOF LAUNCH
 
+基于 Electron + React 的登录器。
+
 ## 版本
-
-rust
-
-```bash
-rustc --version
-rustc 1.94.0 (4a4ef493e 2026-03-02)
-```
 
 node.js
 
@@ -16,37 +11,67 @@ node -v
 v24.14.0
 ```
 
-## 开发
+## 目录结构
 
-开发环境启动
-
-```bash
-npm run tauri dev
+```
+electron/
+  main/      主进程：窗口、文件读写、HTTP 请求、启动 dnf.exe
+  preload/   通过 contextBridge 向页面暴露 window.launcher
+  shared/    主进程与页面共用的 IPC 类型
+src/         页面（React）
+build/       打包图标
 ```
 
+页面不能直接访问 Node，所有系统能力都通过 `window.launcher` 调用主进程完成。
+
+## 开发
+
+```bash
+npm install
+npm run dev
+```
+
+开发模式下，配置文件 `dof-launcher.json` 和 `dnf.exe` 从项目根目录读取。
+
+类型检查：
+
+```bash
+npm run typecheck
+```
+
+## 代码规范
+
+`js`、`jsx`、`ts`、`tsx` 文件：
+
+- 禁止添加注释（规则见 `eslint-rules/no-comments.js`，`eslint-disable` 等行内指令也不生效）
+- 单个文件最多 400 行
+
+```bash
+npm run lint
+npm run lint:fix
+```
+
+`lint:fix` 会自动删除注释，行数超限需要手动拆分文件。
+
 ## 打包
+
+产物输出到 `release/<版本号>/`。
+
+### Windows 打包
+
+在 macOS 上也可以直接打包，不需要额外安装工具。
+
+```bash
+npm run dist:win
+```
+
+会同时生成两种包：
+
+- `dof-launcher-<版本号>-setup.exe`：安装包，安装时选择游戏目录
+- `dof-launcher-<版本号>-portable.exe`：免安装版，放到游戏目录直接运行
 
 ### macOS 打包
 
 ```bash
-npm run tauri -- build --bundles app
-```
-
-### Windows 打包
-
-参考：https://v2.tauri.app/distribute/windows-installer/#build-windows-apps-on-linux-and-macos
-
-安装依赖及运行环境
-
-```bash
-brew install nsis
-brew install llvm
-rustup target add x86_64-pc-windows-msvc
-cargo install --locked cargo-xwin
-```
-
-打包
-
-```bash
-npm run tauri build -- --runner cargo-xwin --target x86_64-pc-windows-msvc
+npm run dist:mac
 ```

@@ -1,33 +1,30 @@
-import { fetch } from "@tauri-apps/plugin-http";
+import type { HttpMethod, HttpResponse } from "../../electron/shared/ipc";
 
-const CONNECT_TIMEOUT = 5000;
+interface RequestOptions {
+  url: string;
+  method: HttpMethod;
+  body?: string;
+  headers?: Record<string, string>;
+}
 
 class RequestUtils {
-  static async post(url: string, body?: any, headers?: Record<string, string>) {
-    return RequestUtils.request(url, "POST", body, {
-      "Content-Type": "application/json",
-      ...headers,
-    });
+  static async request(options: RequestOptions): Promise<HttpResponse> {
+    return window.launcher.request(options);
   }
 
-  static async request(
-    url: string,
-    method: "GET" | "POST",
-    body?: any,
-    headers?: Record<string, string>,
-  ) {
-    // 默认添加http
-    const url0 =
-      url.startsWith("https://") || url.startsWith("http://")
-        ? url
-        : `http://${url}`;
-    const response = await fetch(url0, {
-      method,
-      body,
-      headers,
-      connectTimeout: CONNECT_TIMEOUT,
+  static async postJson(url: string, body: unknown): Promise<unknown> {
+    const response = await RequestUtils.request({
+      url,
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" },
     });
-    return response.json();
+    try {
+      const parsed: unknown = JSON.parse(response.body);
+      return parsed;
+    } catch {
+      throw new Error(`服务器响应格式错误 (HTTP ${response.status})`);
+    }
   }
 }
 

@@ -1,4 +1,3 @@
-import { exit } from "@tauri-apps/plugin-process";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MessageAlert from "../component/MessageAlert";
@@ -53,26 +52,17 @@ const Login: React.FC = () => {
     setLoading(true);
 
     try {
-      let loginKey = "";
-      let combinedKey = "";
-      let iv = "";
-
-      const response = await loginService.login(username, password);
-      if (response.code === 0) {
-        loginKey = response.data.login_key;
-        combinedKey = response.data.combined_key;
-        iv = response.data.iv;
-      } else {
-        setErrorMsg(response.msg);
+      const result = await loginService.login(username, password);
+      if (result.kind === "error") {
+        setErrorMsg(result.message);
         setLoading(false);
         return;
       }
 
-      // 调用客户端执行登录操作
+      const { loginKey, combinedKey, iv } = result.keys;
       const arg = await dofService.recoverLoginKey(loginKey, combinedKey, iv);
       await dofService.runDofClient(arg);
 
-      // 记住密码
       if (isRememberPassword) {
         await saveAccount();
       } else {
@@ -80,8 +70,8 @@ const Login: React.FC = () => {
       }
 
       setSuccessMsg("登录成功!");
-    } catch (err: any) {
-      setErrorMsg(err?.message || "登录失败!");
+    } catch (err) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : "登录失败!");
       setLoading(false);
       return;
     }
@@ -89,7 +79,7 @@ const Login: React.FC = () => {
     await CommonUtils.sleep(2500);
     setLoading(false);
 
-    await exit(0);
+    await window.launcher.quit();
   };
 
   const cleanAlertMsg = () => {

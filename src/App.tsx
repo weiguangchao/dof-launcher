@@ -7,7 +7,6 @@ import Register from "./page/Register";
 function App() {
   return (
     <div className="flex flex-col h-screen bg-base-200">
-      {/* 顶部 Logo */}
       <div className="flex justify-center items-center p-4 mt-2 mb-2">
         <div className="flex items-center gap-4">
           <img src={logo} alt="logo" className="w-15 h-15" />
@@ -15,7 +14,6 @@ function App() {
         </div>
       </div>
 
-      {/* 主内容区域 */}
       <div className="flex-1 p-6 pt-0">
         <Routes>
           <Route path="/login" element={<Login />} />

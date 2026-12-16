@@ -41,7 +41,6 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
   };
 
   const validateIp = (value: string): boolean => {
-    // IP 地址格式验证
     const ipPattern =
       /^(\d{1,3}\.){3}\d{1,3}$/;
     if (!value.trim()) {
@@ -52,7 +51,6 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
       setIpError("请输入有效的IP地址");
       return false;
     }
-    // 验证每个段是否在 0-255 范围内
     const parts = value.split(".");
     for (const part of parts) {
       const num = parseInt(part, 10);
@@ -131,7 +129,6 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
         aria-modal="true"
         aria-labelledby="server-settings-title"
       >
-        {/* 标题 */}
         <div className="flex justify-between items-center mb-3">
           <h3 id="server-settings-title" className="font-bold text-lg">
             服务器设置
@@ -144,7 +141,6 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
           </button>
         </div>
 
-        {/* IP 输入 */}
         <div className="form-control w-full">
           <label className="label">
             <span className="label-text">服务器IP</span>
@@ -219,7 +215,6 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
           )}
         </div>
 
-        {/* 端口输入 */}
         <div className="form-control w-full mt-4">
           <label className="label">
             <span className="label-text">服务器端口</span>
@@ -240,7 +235,6 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
           )}
         </div>
 
-        {/* 操作按钮 */}
         <div className="modal-action">
           <button onClick={onClose} className="btn">
             取消

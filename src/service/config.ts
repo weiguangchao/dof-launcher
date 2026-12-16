@@ -18,7 +18,6 @@ class ConfigService {
       }
       return JSON.parse(content);
     } catch (err) {
-      // 文件不存在时，创建空配置文件
       await this.saveConfig({});
       return {};
     }
@@ -37,7 +36,6 @@ class ConfigService {
   }
 
   async saveAccount(username: string, password: string) {
-    // 读取现有配置，保留服务器地址
     const existingConfig = await this.getConfig();
     return this.saveConfig({
       ...existingConfig,
@@ -47,18 +45,14 @@ class ConfigService {
   }
 
   async deleteAccount() {
-    // 读取现有配置，保留服务器地址
     const existingConfig = await this.getConfig();
 
-    // 如果配置为空，无需删除
     if (!existingConfig || Object.keys(existingConfig).length === 0) {
       return;
     }
 
-    // 删除用户名和密码，保留其他配置（如服务器地址）
     const { username, password, ...restConfig } = existingConfig;
 
-    // 如果还有其他配置，则写入；否则删除文件
     if (Object.keys(restConfig).length > 0) {
       return this.saveConfig(restConfig);
     } else {

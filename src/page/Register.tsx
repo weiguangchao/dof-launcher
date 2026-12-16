@@ -32,19 +32,18 @@ const Login: React.FC = () => {
     setLoading(true);
 
     try {
-      const response = await loginService.register(username, password);
-      if (response.code === 0) {
+      const result = await loginService.register(username, password);
+      if (result.kind === "ok") {
         setSuccessMsg("注册成功!即将跳转登录页面...");
 
-        // 自动记住账号密码
         await configService.saveAccount(username, password);
         await CommonUtils.sleep(1000);
         navigate("/login");
       } else {
-        setErrorMsg(response.msg);
+        setErrorMsg(result.message);
       }
-    } catch (err: any) {
-      setErrorMsg(err?.message ?? "注册失败!");
+    } catch (err) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : "注册失败!");
     }
     setLoading(false);
   };
