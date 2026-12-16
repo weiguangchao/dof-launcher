@@ -6,8 +6,6 @@ import {
   type LauncherMethod,
   type LauncherResult,
 } from "../shared/ipc";
-import { launchClient } from "./client";
-import { sendHttpRequest } from "./http";
 import {
   parseFileNameArgs,
   parseHttpRequest,
@@ -53,13 +51,17 @@ export function registerIpcHandlers(): void {
     await rm(appFilePath(fileName));
   });
 
-  handle("request", async (payload) =>
-    sendHttpRequest(parseHttpRequest(payload)),
-  );
+  handle("request", async (payload) => {
+    const args = parseHttpRequest(payload);
+    const { sendHttpRequest } = await import("./http");
+    return sendHttpRequest(args);
+  });
 
-  handle("launchClient", async (payload) =>
-    launchClient(parseLaunchClientArgs(payload)),
-  );
+  handle("launchClient", async (payload) => {
+    const args = parseLaunchClientArgs(payload);
+    const { launchClient } = await import("./client");
+    return launchClient(args);
+  });
 
   handle("quit", async () => {
     app.quit();

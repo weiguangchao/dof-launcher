@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MessageAlert from "../component/MessageAlert";
-import ServerSettingsModal from "../component/ServerSettingsModal";
-import { dofService } from "../service/dof";
 import { configService } from "../service/config";
-import loginService from "../service/login";
 import CommonUtils from "../utils/common";
+
+const ServerSettingsModal = lazy(
+  () => import("../component/ServerSettingsModal"),
+);
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -52,6 +53,10 @@ const Login: React.FC = () => {
     setLoading(true);
 
     try {
+      const [{ default: loginService }, { dofService }] = await Promise.all([
+        import("../service/login"),
+        import("../service/dof"),
+      ]);
       const result = await loginService.login(username, password);
       if (result.kind === "error") {
         setErrorMsg(result.message);
@@ -208,11 +213,15 @@ const Login: React.FC = () => {
         {successMsg && <MessageAlert message={successMsg} success={true} />}
       </div>
 
-      <ServerSettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        onSave={handleServerSave}
-      />
+      {isSettingsOpen && (
+        <Suspense fallback={null}>
+          <ServerSettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            onSave={handleServerSave}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

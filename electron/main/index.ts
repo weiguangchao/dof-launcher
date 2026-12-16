@@ -1,26 +1,36 @@
-import { app, BrowserWindow, Menu, shell } from "electron";
+import { app, BrowserWindow, Menu, nativeTheme, shell } from "electron";
 import path from "node:path";
 import { registerIpcHandlers } from "./ipc";
+
+const LIGHT_BG = "#f8f8f8";
+const DARK_BG = "#191e24";
+
+let mainWindow: BrowserWindow | null = null;
 
 function isExternalUrl(input: string): boolean {
   return /^https?:\/\//i.test(input);
 }
 
-function createWindow(): void {
+function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     title: "dof-launcher",
     width: 400,
     height: 700,
-    show: false,
+    show: true,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? DARK_BG : LIGHT_BG,
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(import.meta.dirname, "../preload/index.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: false,
     },
   });
 
-  win.once("ready-to-show", () => win.show());
+  win.on("closed", () => {
+    if (mainWindow === win) mainWindow = null;
+  });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isExternalUrl(url)) void shell.openExternal(url);
@@ -36,15 +46,29 @@ function createWindow(): void {
   } else {
     void win.loadFile(path.join(import.meta.dirname, "../renderer/index.html"));
   }
+
+  return win;
 }
 
-if (process.platform !== "darwin") {
-  Menu.setApplicationMenu(null);
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  if (process.platform !== "darwin") {
+    Menu.setApplicationMenu(null);
+  }
+
+  app.on("second-instance", () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+
+  app.whenReady().then(() => {
+    mainWindow = createWindow();
+    registerIpcHandlers();
+  });
+
+  app.on("window-all-closed", () => app.quit());
 }
-
-app.whenReady().then(() => {
-  registerIpcHandlers();
-  createWindow();
-});
-
-app.on("window-all-closed", () => app.quit());

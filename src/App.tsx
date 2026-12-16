@@ -1,8 +1,10 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import logo from "./assets/logo.png";
 import Login from "./page/Login";
-import Register from "./page/Register";
+
+const Register = lazy(() => import("./page/Register"));
 
 function App() {
   return (
@@ -15,11 +17,13 @@ function App() {
       </div>
 
       <div className="flex-1 p-6 pt-0">
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/" element={<Navigate to="/login" replace />} />
-        </Routes>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/" element={<Navigate to="/login" replace />} />
+          </Routes>
+        </Suspense>
       </div>
       <div className="text-center text-gray-500 text-sm py-2">
         Version: {import.meta.env.VITE_APP_VERSION} ❤️ by{" "}
