@@ -13,12 +13,12 @@ export interface HttpResponse {
 }
 
 export interface LauncherApi {
-  readFile(args: { fileName: string }): Promise<string>;
-  writeFile(args: { fileName: string; content: string }): Promise<void>;
-  deleteFile(args: { fileName: string }): Promise<void>;
-  request(args: HttpRequest): Promise<HttpResponse>;
-  launchClient(args: { arg: string }): Promise<void>;
-  quit(): Promise<void>;
+  readFile: (args: { fileName: string }) => Promise<string>;
+  writeFile: (args: { fileName: string; content: string }) => Promise<void>;
+  deleteFile: (args: { fileName: string }) => Promise<void>;
+  request: (args: HttpRequest) => Promise<HttpResponse>;
+  launchClient: (args: { arg: string }) => Promise<void>;
+  quit: () => Promise<void>;
 }
 
 export type LauncherMethod = keyof LauncherApi;

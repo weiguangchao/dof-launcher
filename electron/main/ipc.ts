@@ -1,49 +1,46 @@
-import { app, ipcMain } from "electron";
 import { readFile, rm, writeFile } from "node:fs/promises";
-import {
-  IpcChannel,
-  type IpcResult,
-  type LauncherMethod,
-  type LauncherResult,
-} from "../shared/ipc";
+
+import { app, ipcMain } from "electron";
+
+import { IpcChannel } from "../shared/ipc";
+import type { IpcResult, LauncherMethod, LauncherResult } from "../shared/ipc";
+import { parseAppFileName, resolveAppFile } from "./paths";
 import {
   parseFileNameArgs,
   parseHttpRequest,
   parseLaunchClientArgs,
   parseWriteFileArgs,
 } from "./payload";
-import { parseAppFileName, resolveAppFile } from "./paths";
 
-function handle<M extends LauncherMethod>(
+const handle = <M extends LauncherMethod>(
   method: M,
-  handler: (payload: unknown) => Promise<LauncherResult<M>>,
-): void {
+  handler: (payload: unknown) => LauncherResult<M> | Promise<LauncherResult<M>>
+): void => {
   ipcMain.handle(
     IpcChannel[method],
     async (_event, payload: unknown): Promise<IpcResult<LauncherResult<M>>> => {
       try {
         return { kind: "ok", value: await handler(payload) };
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
         return { kind: "error", message };
       }
-    },
+    }
   );
-}
+};
 
-function appFilePath(fileName: string): string {
-  return resolveAppFile(parseAppFileName(fileName));
-}
+const appFilePath = (fileName: string): string =>
+  resolveAppFile(parseAppFileName(fileName));
 
-export function registerIpcHandlers(): void {
-  handle("readFile", async (payload) => {
+export const registerIpcHandlers = (): void => {
+  handle("readFile", (payload) => {
     const { fileName } = parseFileNameArgs(payload);
-    return readFile(appFilePath(fileName), "utf8");
+    return readFile(appFilePath(fileName), "utf-8");
   });
 
   handle("writeFile", async (payload) => {
     const { fileName, content } = parseWriteFileArgs(payload);
-    await writeFile(appFilePath(fileName), content, "utf8");
+    await writeFile(appFilePath(fileName), content, "utf-8");
   });
 
   handle("deleteFile", async (payload) => {
@@ -63,7 +60,7 @@ export function registerIpcHandlers(): void {
     return launchClient(args);
   });
 
-  handle("quit", async () => {
+  handle("quit", () => {
     app.quit();
   });
-}
+};

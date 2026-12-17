@@ -41,17 +41,12 @@ npm run typecheck
 
 ## 代码规范
 
-`js`、`jsx`、`ts`、`tsx` 文件：
-
-- 禁止添加注释（规则见 `eslint-rules/no-comments.js`，`eslint-disable` 等行内指令也不生效）
-- 单个文件最多 400 行
+项目使用 [Ultracite](https://www.ultracite.ai/)（基于 Oxlint + Oxfmt）进行代码检查与格式化：
 
 ```bash
-npm run lint
-npm run lint:fix
+npm run check
+npm run fix
 ```
-
-`lint:fix` 会自动删除注释，行数超限需要手动拆分文件。
 
 ## 打包
 

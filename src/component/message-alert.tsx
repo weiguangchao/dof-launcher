@@ -1,24 +1,18 @@
-import { useEffect, useState } from "react";
-
 const MAX_LINE_LENGTH = 125;
+
+const formatMessage = (text: string): string => {
+  if (text.length <= MAX_LINE_LENGTH) {
+    return text;
+  }
+
+  return text.slice(0, MAX_LINE_LENGTH);
+};
 
 const MessageAlert: React.FC<{ message: string; success: boolean }> = ({
   message,
   success,
 }) => {
-  const [msg, setMsg] = useState(message);
-
-  const formatMessage = (message: string) => {
-    if (message.length <= MAX_LINE_LENGTH) {
-      return message;
-    }
-
-    return message.slice(0, MAX_LINE_LENGTH);
-  };
-
-  useEffect(() => {
-    setMsg(formatMessage(message));
-  });
+  const msg = formatMessage(message);
 
   return (
     <div

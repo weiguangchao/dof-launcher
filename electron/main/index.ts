@@ -1,5 +1,7 @@
-import { app, BrowserWindow, Menu, nativeTheme, shell } from "electron";
 import path from "node:path";
+
+import { app, BrowserWindow, Menu, nativeTheme, shell } from "electron";
+
 import { registerIpcHandlers } from "./ipc";
 
 const LIGHT_BG = "#f8f8f8";
@@ -7,11 +9,9 @@ const DARK_BG = "#191e24";
 
 let mainWindow: BrowserWindow | null = null;
 
-function isExternalUrl(input: string): boolean {
-  return /^https?:\/\//i.test(input);
-}
+const isExternalUrl = (input: string): boolean => /^https?:\/\//iu.test(input);
 
-function createWindow(): BrowserWindow {
+const createWindow = (): BrowserWindow => {
   const win = new BrowserWindow({
     title: "dof-launcher",
     width: 400,
@@ -29,15 +29,21 @@ function createWindow(): BrowserWindow {
   });
 
   win.on("closed", () => {
-    if (mainWindow === win) mainWindow = null;
+    if (mainWindow === win) {
+      mainWindow = null;
+    }
   });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isExternalUrl(url)) void shell.openExternal(url);
+    if (isExternalUrl(url)) {
+      void shell.openExternal(url);
+    }
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (event, url) => {
-    if (url !== win.webContents.getURL()) event.preventDefault();
+    if (url !== win.webContents.getURL()) {
+      event.preventDefault();
+    }
   });
 
   const devServerUrl = process.env.ELECTRON_RENDERER_URL;
@@ -48,27 +54,34 @@ function createWindow(): BrowserWindow {
   }
 
   return win;
-}
+};
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
-if (!gotSingleInstanceLock) {
-  app.quit();
-} else {
+if (gotSingleInstanceLock) {
   if (process.platform !== "darwin") {
     Menu.setApplicationMenu(null);
   }
 
   app.on("second-instance", () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow) {
+      return;
+    }
+    if (mainWindow.isMinimized()) {
+      mainWindow.restore();
+    }
     mainWindow.focus();
   });
 
-  app.whenReady().then(() => {
+  const startApp = async (): Promise<void> => {
+    await app.whenReady();
     mainWindow = createWindow();
     registerIpcHandlers();
-  });
+  };
+
+  void startApp();
 
   app.on("window-all-closed", () => app.quit());
+} else {
+  app.quit();
 }

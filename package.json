@@ -1,7 +1,7 @@
 {
   "name": "dof-launcher",
-  "private": true,
   "version": "0.0.1",
+  "private": true,
   "description": "DOF Launcher",
   "author": "wggc",
   "type": "module",
@@ -9,12 +9,12 @@
   "scripts": {
     "dev": "electron-vite dev",
     "typecheck": "tsc -b",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
     "build": "tsc -b && electron-vite build",
     "preview": "electron-vite preview",
     "dist:mac": "npm run build && electron-builder --mac",
-    "dist:win": "npm run build && electron-builder --win --x64 && node scripts/build-portable.js"
+    "dist:win": "npm run build && electron-builder --win --x64 && node scripts/build-portable.js",
+    "check": "ultracite check",
+    "fix": "ultracite fix"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.7",
@@ -28,14 +28,15 @@
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
-    "eslint": "^10.17.0",
     "ethereum-cryptography": "^3.2.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.98.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.6.0",
     "tailwindcss": "^4.1.7",
     "typescript": "~5.6.2",
-    "typescript-eslint": "^8.76.0",
+    "ultracite": "^8.3.2",
     "undici": "^7.30.5",
     "vite": "^6.0.3"
   }

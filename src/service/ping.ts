@@ -5,8 +5,8 @@ interface PingResult {
   message: string;
 }
 
-class PingService {
-  async ping(ip: string, port: number): Promise<PingResult> {
+export const pingService = {
+  ping: async (ip: string, port: number): Promise<PingResult> => {
     try {
       const response = await RequestUtils.request({
         url: `http://${ip}:${port}/ping`,
@@ -37,7 +37,5 @@ class PingService {
         message: `连接失败: ${reason}`,
       };
     }
-  }
-}
-
-export const pingService = new PingService();
+  },
+};

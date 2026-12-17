@@ -1,15 +1,12 @@
-class FileUtils {
-  static async readFile(fileName: string): Promise<string> {
-    return window.launcher.readFile({ fileName });
-  }
+const FileUtils = {
+  readFile: (fileName: string): Promise<string> =>
+    window.launcher.readFile({ fileName }),
 
-  static async writeFile(fileName: string, content: string): Promise<void> {
-    return window.launcher.writeFile({ fileName, content });
-  }
+  writeFile: (fileName: string, content: string): Promise<void> =>
+    window.launcher.writeFile({ fileName, content }),
 
-  static async deleteFile(fileName: string): Promise<void> {
-    return window.launcher.deleteFile({ fileName });
-  }
-}
+  deleteFile: (fileName: string): Promise<void> =>
+    window.launcher.deleteFile({ fileName }),
+};
 
 export default FileUtils;

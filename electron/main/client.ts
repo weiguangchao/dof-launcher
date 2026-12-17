@@ -1,11 +1,13 @@
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { existsSync } from "node:fs";
 import path from "node:path";
+
 import { getAppDir } from "./paths";
 
 const CLIENT_EXE = "dnf.exe";
 
-export async function launchClient({ arg }: { arg: string }): Promise<void> {
+export const launchClient = async ({ arg }: { arg: string }): Promise<void> => {
   const appDir = getAppDir();
   const target = path.join(appDir, CLIENT_EXE);
   if (!existsSync(target)) {
@@ -17,9 +19,6 @@ export async function launchClient({ arg }: { arg: string }): Promise<void> {
     detached: true,
     stdio: "ignore",
   });
-  await new Promise<void>((resolve, reject) => {
-    child.once("spawn", resolve);
-    child.once("error", reject);
-  });
+  await once(child, "spawn");
   child.unref();
-}
+};

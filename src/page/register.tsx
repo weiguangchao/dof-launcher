@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import MessageAlert from "../component/MessageAlert";
+
+import MessageAlert from "../component/message-alert";
 import { configService } from "../service/config";
 import loginService from "../service/login";
 import CommonUtils from "../utils/common";
@@ -42,8 +43,10 @@ const Login: React.FC = () => {
       } else {
         setErrorMsg(result.message);
       }
-    } catch (err) {
-      setErrorMsg(err instanceof Error && err.message ? err.message : "注册失败!");
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error && error.message ? error.message : "注册失败!"
+      );
     }
     setLoading(false);
   };
@@ -55,11 +58,13 @@ const Login: React.FC = () => {
 
   return (
     <div className="flex flex-col items-center justify-center">
-      <div className="card w-full max-w-2xl bg-base-100 shadow-xl">
+      <div className="card bg-base-100 w-full max-w-2xl shadow-xl">
         <div className="card-body">
-          <div className="flex justify-between items-center mb-6">
+          <div className="mb-6 flex items-center justify-between">
             <h2 className="card-title text-3xl font-bold">注册</h2>
             <button
+              type="button"
+              aria-label="登录"
               onClick={() => navigate("/login")}
               className="btn btn-ghost btn-circle tooltip tooltip-left"
               data-tip="登录"
@@ -82,10 +87,11 @@ const Login: React.FC = () => {
           </div>
           <form onSubmit={handleSubmit}>
             <div className="form-control w-full">
-              <label className="label">
+              <label htmlFor="register-username" className="label">
                 <span className="label-text">用户名</span>
               </label>
               <input
+                id="register-username"
                 type="text"
                 value={username}
                 onChange={(e) => {
@@ -96,11 +102,12 @@ const Login: React.FC = () => {
                 required
               />
             </div>
-            <div className="form-control w-full mt-4">
-              <label className="label">
+            <div className="form-control mt-4 w-full">
+              <label htmlFor="register-password" className="label">
                 <span className="label-text">密码</span>
               </label>
               <input
+                id="register-password"
                 type="password"
                 value={password}
                 onChange={(e) => {
@@ -111,11 +118,12 @@ const Login: React.FC = () => {
                 required
               />
             </div>
-            <div className="form-control w-full mt-4">
-              <label className="label">
+            <div className="form-control mt-4 w-full">
+              <label htmlFor="register-confirm-password" className="label">
                 <span className="label-text">确认密码</span>
               </label>
               <input
+                id="register-confirm-password"
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => {
@@ -128,10 +136,10 @@ const Login: React.FC = () => {
             </div>
             <button
               type="submit"
-              className="btn btn-primary w-full mt-6"
+              className="btn btn-primary mt-6 w-full"
               disabled={loading}
             >
-              {loading && <span className="loading loading-spinner"></span>}
+              {loading && <span className="loading loading-spinner" />}
               注册
             </button>
           </form>

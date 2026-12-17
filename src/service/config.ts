@@ -9,43 +9,45 @@ export interface DofConfig {
   port?: number;
 }
 
-class ConfigService {
-  async getConfig(): Promise<DofConfig> {
-    try {
-      const content = await FileUtils.readFile(CONFIG_FILE);
-      if (!content) {
-        return {};
-      }
-      return JSON.parse(content);
-    } catch (err) {
-      await this.saveConfig({});
+const saveConfig = (config: DofConfig): Promise<void> =>
+  FileUtils.writeFile(CONFIG_FILE, JSON.stringify(config));
+
+const getConfig = async (): Promise<DofConfig> => {
+  try {
+    const content = await FileUtils.readFile(CONFIG_FILE);
+    if (!content) {
       return {};
     }
+    return JSON.parse(content);
+  } catch {
+    await saveConfig({});
+    return {};
   }
+};
 
-  async saveConfig(config: DofConfig) {
-    return FileUtils.writeFile(CONFIG_FILE, JSON.stringify(config));
-  }
+export const configService = {
+  getConfig,
+  saveConfig,
 
-  async getAccount() {
-    const config = await this.getConfig();
+  getAccount: async () => {
+    const config = await getConfig();
     return {
       username: config?.username,
       password: config?.password,
     };
-  }
+  },
 
-  async saveAccount(username: string, password: string) {
-    const existingConfig = await this.getConfig();
-    return this.saveConfig({
+  saveAccount: async (username: string, password: string) => {
+    const existingConfig = await getConfig();
+    return saveConfig({
       ...existingConfig,
       username,
       password,
     });
-  }
+  },
 
-  async deleteAccount() {
-    const existingConfig = await this.getConfig();
+  deleteAccount: async () => {
+    const existingConfig = await getConfig();
 
     if (!existingConfig || Object.keys(existingConfig).length === 0) {
       return;
@@ -54,28 +56,25 @@ class ConfigService {
     const { username, password, ...restConfig } = existingConfig;
 
     if (Object.keys(restConfig).length > 0) {
-      return this.saveConfig(restConfig);
-    } else {
-      return FileUtils.deleteFile(CONFIG_FILE);
+      return saveConfig(restConfig);
     }
-  }
+    return FileUtils.deleteFile(CONFIG_FILE);
+  },
 
-  async getEndpoint() {
-    const config = await this.getConfig();
+  getEndpoint: async () => {
+    const config = await getConfig();
     return {
       ip: config?.ip || "",
       port: config?.port || 8000,
     };
-  }
+  },
 
-  async saveEndpoint(ip: string, port: number) {
-    const existingConfig = await this.getConfig();
-    return this.saveConfig({
+  saveEndpoint: async (ip: string, port: number) => {
+    const existingConfig = await getConfig();
+    return saveConfig({
       ...existingConfig,
       ip,
       port,
     });
-  }
-}
-
-export const configService = new ConfigService();
+  },
+};

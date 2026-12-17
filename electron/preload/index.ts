@@ -1,31 +1,34 @@
 import { contextBridge, ipcRenderer } from "electron";
-import {
-  IpcChannel,
-  type IpcResult,
-  type LauncherApi,
-  type LauncherMethod,
-  type LauncherResult,
+
+import { IpcChannel } from "../shared/ipc";
+import type {
+  IpcResult,
+  LauncherApi,
+  LauncherMethod,
+  LauncherResult,
 } from "../shared/ipc";
 
-async function invoke<M extends LauncherMethod>(
+const invoke = async <M extends LauncherMethod>(
   method: M,
-  payload?: unknown,
-): Promise<LauncherResult<M>> {
+  payload?: unknown
+): Promise<LauncherResult<M>> => {
   const result: IpcResult<LauncherResult<M>> = await ipcRenderer.invoke(
     IpcChannel[method],
-    payload,
+    payload
   );
   switch (result.kind) {
-    case "ok":
+    case "ok": {
       return result.value;
-    case "error":
+    }
+    case "error": {
       throw new Error(result.message);
+    }
     default: {
       const _exhaustive: never = result;
       return _exhaustive;
     }
   }
-}
+};
 
 const api: LauncherApi = {
   readFile: (args) => invoke("readFile", args),

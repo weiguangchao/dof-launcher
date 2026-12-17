@@ -1,13 +1,17 @@
 import * as aes from "ethereum-cryptography/aes.js";
 import { bytesToUtf8, hexToBytes } from "ethereum-cryptography/utils.js";
 
-class DofService {
-  async recoverLoginKey(loginKey: string, combinedKey: string, iv: string) {
+export const dofService = {
+  recoverLoginKey: (
+    loginKey: string,
+    combinedKey: string,
+    iv: string
+  ): string => {
     const combinedKeyBytes = aes.decrypt(
       hexToBytes(combinedKey),
       hexToBytes(import.meta.env.VITE_AES_KEY),
       hexToBytes(iv),
-      "aes-256-cbc",
+      "aes-256-cbc"
     );
 
     const randKey = combinedKeyBytes.slice(0, 32);
@@ -16,15 +20,13 @@ class DofService {
       hexToBytes(loginKey),
       randKey,
       randIv,
-      "aes-256-cbc",
+      "aes-256-cbc"
     );
 
     return bytesToUtf8(decrypted);
-  }
+  },
 
-  async runDofClient(arg: string): Promise<void> {
+  runDofClient: async (arg: string): Promise<void> => {
     await window.launcher.launchClient({ arg });
-  }
-}
-
-export const dofService = new DofService();
+  },
+};

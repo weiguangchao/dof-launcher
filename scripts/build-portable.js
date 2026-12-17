@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import { createReadStream } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -10,71 +11,74 @@ const { getMakeNsisPath } = require("app-builder-lib/out/toolsets/windows");
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 
-async function listFilesSorted(dir, prefix = "") {
+const listFilesSorted = async (dir, prefix = "") => {
   const entries = await readdir(dir, { withFileTypes: true });
-  entries.sort((a, b) => a.name.localeCompare(b.name));
-  const files = [];
-  for (const entry of entries) {
-    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...(await listFilesSorted(full, rel)));
-    } else if (entry.isFile()) {
-      files.push({ rel, full });
-    }
-  }
-  return files;
-}
+  const sortedEntries = entries.toSorted((a, b) =>
+    a.name.localeCompare(b.name)
+  );
+  const nested = await Promise.all(
+    sortedEntries.map((entry) => {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        return listFilesSorted(full, rel);
+      }
+      if (entry.isFile()) {
+        return [{ rel, full }];
+      }
+      return [];
+    })
+  );
+  return nested.flat();
+};
 
-async function hashDirectory(dir) {
+const hashDirectory = async (dir) => {
   const hash = createHash("sha256");
   const files = await listFilesSorted(dir);
   for (const file of files) {
     hash.update(file.rel);
     hash.update("\0");
-    await new Promise((resolve, reject) => {
-      const stream = createReadStream(file.full);
-      stream.on("data", (chunk) => hash.update(chunk));
-      stream.on("end", resolve);
-      stream.on("error", reject);
-    });
+    // oxlint-disable-next-line no-await-in-loop -- sequential streaming preserves the directory hash digest
+    for await (const chunk of createReadStream(file.full)) {
+      hash.update(chunk);
+    }
     hash.update("\0");
   }
   return hash.digest("hex").slice(0, 16);
-}
+};
 
-function toWindowsVersion(version) {
+const toWindowsVersion = (version) => {
   const parts = version
-    .split("-")[0]
+    .split(/[+-]/u)[0]
     .split(".")
-    .map((part) => Number.parseInt(part, 10) || 0);
-  while (parts.length < 4) parts.push(0);
+    .map((part) => Math.trunc(Number(part)) || 0);
+  while (parts.length < 4) {
+    parts.push(0);
+  }
   return parts.slice(0, 4).join(".");
-}
+};
 
-async function runMakeNsis(makensis, args) {
-  await new Promise((resolve, reject) => {
-    const child = spawn(makensis.path, args, {
-      cwd: ROOT_DIR,
-      env: {
-        ...process.env,
-        LC_CTYPE: "UTF-8",
-        ...(makensis.env ?? {}),
-      },
-      stdio: "inherit",
-    });
-    child.once("error", reject);
-    child.once("exit", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`makensis exited with code ${String(code)}`));
-    });
+const runMakeNsis = async (makensis, args) => {
+  const child = spawn(makensis.path, args, {
+    cwd: ROOT_DIR,
+    env: {
+      ...process.env,
+      // oxlint-disable-next-line unicorn/text-encoding-identifier-case -- macOS LC_CTYPE expects uppercase UTF-8
+      LC_CTYPE: "UTF-8",
+      ...makensis.env,
+    },
+    stdio: "inherit",
   });
-}
+  const [code] = await once(child, "exit");
+  if (code !== 0) {
+    throw new Error(`makensis exited with code ${String(code)}`);
+  }
+};
 
-async function main() {
-  const pkgRaw = await readFile(path.join(ROOT_DIR, "package.json"), "utf8");
+const main = async () => {
+  const pkgRaw = await readFile(path.join(ROOT_DIR, "package.json"), "utf-8");
   const pkg = JSON.parse(pkgRaw);
-  const version = pkg.version;
+  const { version } = pkg;
   const productName = pkg.name;
   const description = pkg.description || productName;
   const author = typeof pkg.author === "string" ? pkg.author : "";
@@ -83,7 +87,7 @@ async function main() {
   const unpackedDir = path.join(releaseDir, "win-unpacked");
   const outFile = path.join(
     releaseDir,
-    `${productName}-${version}-portable.exe`,
+    `${productName}-${version}-portable.exe`
   );
   const iconPath = path.join(ROOT_DIR, "build", "icon.ico");
   const scriptPath = path.join(ROOT_DIR, "build", "portable.nsi");
@@ -96,6 +100,7 @@ async function main() {
   const args = [
     "-WX",
     "-INPUTCHARSET",
+    // oxlint-disable-next-line unicorn/text-encoding-identifier-case -- MakeNSIS requires literal UTF8
     "UTF8",
     `-DPRODUCT_NAME=${productName}`,
     `-DVERSION=${version}`,
@@ -111,6 +116,6 @@ async function main() {
   ];
 
   await runMakeNsis(makensis, args);
-}
+};
 
 await main();

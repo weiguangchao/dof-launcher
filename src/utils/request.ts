@@ -7,12 +7,11 @@ interface RequestOptions {
   headers?: Record<string, string>;
 }
 
-class RequestUtils {
-  static async request(options: RequestOptions): Promise<HttpResponse> {
-    return window.launcher.request(options);
-  }
+const RequestUtils = {
+  request: (options: RequestOptions): Promise<HttpResponse> =>
+    window.launcher.request(options),
 
-  static async postJson(url: string, body: unknown): Promise<unknown> {
+  postJson: async (url: string, body: unknown): Promise<unknown> => {
     const response = await RequestUtils.request({
       url,
       method: "POST",
@@ -25,7 +24,7 @@ class RequestUtils {
     } catch {
       throw new Error(`服务器响应格式错误 (HTTP ${response.status})`);
     }
-  }
-}
+  },
+};
 
 export default RequestUtils;

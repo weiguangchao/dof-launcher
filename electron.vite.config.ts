@@ -1,20 +1,25 @@
+import path from "node:path";
+
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
-import { resolve } from "node:path";
 
 export default defineConfig({
   main: {
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, "electron/main/index.ts") },
+        input: {
+          index: path.resolve(import.meta.dirname, "electron/main/index.ts"),
+        },
       },
     },
   },
   preload: {
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, "electron/preload/index.ts") },
+        input: {
+          index: path.resolve(import.meta.dirname, "electron/preload/index.ts"),
+        },
         output: { format: "cjs", entryFileNames: "[name].cjs" },
       },
     },
@@ -24,7 +29,7 @@ export default defineConfig({
     build: {
       minify: true,
       rollupOptions: {
-        input: { index: resolve(__dirname, "index.html") },
+        input: { index: path.resolve(import.meta.dirname, "index.html") },
       },
     },
     plugins: [react(), tailwindcss()],

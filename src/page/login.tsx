@@ -1,12 +1,16 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import MessageAlert from "../component/MessageAlert";
+
+import MessageAlert from "../component/message-alert";
 import { configService } from "../service/config";
 import CommonUtils from "../utils/common";
 
 const ServerSettingsModal = lazy(
-  () => import("../component/ServerSettingsModal"),
+  () => import("../component/server-settings-modal")
 );
+
+const loadLoginServices = () =>
+  Promise.all([import("../service/login"), import("../service/dof")]);
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -19,25 +23,30 @@ const Login: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   useEffect(() => {
-    const init = async () => {
-      await loadAccount();
+    const loadAccount = async () => {
+      try {
+        const account = await configService.getAccount();
+        setUsername(account.username ?? "");
+        setPassword(account.password ?? "");
+      } catch {
+        // Ignore missing saved account on initial load.
+      }
     };
 
-    init();
+    void loadAccount();
   }, []);
-
-  const loadAccount = async () => {
-    try {
-      const { username, password } = await configService.getAccount();
-      setUsername(username ?? "");
-      setPassword(password ?? "");
-    } catch (_) {}
-  };
 
   const saveAccount = async () => {
     try {
       await configService.saveAccount(username, password);
-    } catch (_) {}
+    } catch {
+      // Ignore account persistence errors after successful login.
+    }
+  };
+
+  const cleanAlertMsg = () => {
+    setErrorMsg("");
+    setSuccessMsg("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -53,10 +62,8 @@ const Login: React.FC = () => {
     setLoading(true);
 
     try {
-      const [{ default: loginService }, { dofService }] = await Promise.all([
-        import("../service/login"),
-        import("../service/dof"),
-      ]);
+      const [{ default: loginService }, { dofService }] =
+        await loadLoginServices();
       const result = await loginService.login(username, password);
       if (result.kind === "error") {
         setErrorMsg(result.message);
@@ -65,18 +72,18 @@ const Login: React.FC = () => {
       }
 
       const { loginKey, combinedKey, iv } = result.keys;
-      const arg = await dofService.recoverLoginKey(loginKey, combinedKey, iv);
+      const arg = dofService.recoverLoginKey(loginKey, combinedKey, iv);
       await dofService.runDofClient(arg);
 
-      if (isRememberPassword) {
-        await saveAccount();
-      } else {
-        await configService.deleteAccount();
-      }
+      await (isRememberPassword
+        ? saveAccount()
+        : configService.deleteAccount());
 
       setSuccessMsg("登录成功!");
-    } catch (err) {
-      setErrorMsg(err instanceof Error && err.message ? err.message : "登录失败!");
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error && error.message ? error.message : "登录失败!"
+      );
       setLoading(false);
       return;
     }
@@ -87,11 +94,6 @@ const Login: React.FC = () => {
     await window.launcher.quit();
   };
 
-  const cleanAlertMsg = () => {
-    setErrorMsg("");
-    setSuccessMsg("");
-  };
-
   const handleServerSave = async (ip: string, port: number) => {
     await configService.saveEndpoint(ip, port);
     setIsSettingsOpen(false);
@@ -99,12 +101,14 @@ const Login: React.FC = () => {
 
   return (
     <div className="flex w-full min-w-0 flex-col items-center justify-center">
-      <div className="card w-full min-w-0 max-w-2xl bg-base-100 shadow-xl">
+      <div className="card bg-base-100 w-full max-w-2xl min-w-0 shadow-xl">
         <div className="card-body">
-          <div className="flex justify-between items-center mb-6">
+          <div className="mb-6 flex items-center justify-between">
             <h2 className="card-title text-3xl font-bold">登录</h2>
             <div className="flex gap-2">
               <button
+                type="button"
+                aria-label="服务器设置"
                 onClick={() => setIsSettingsOpen(true)}
                 className="btn btn-ghost btn-circle tooltip tooltip-left"
                 data-tip="服务器设置"
@@ -131,6 +135,8 @@ const Login: React.FC = () => {
                 </svg>
               </button>
               <button
+                type="button"
+                aria-label="注册"
                 onClick={() => navigate("/register")}
                 className="btn btn-ghost btn-circle tooltip tooltip-left"
                 data-tip="注册"
@@ -154,10 +160,11 @@ const Login: React.FC = () => {
           </div>
           <form onSubmit={handleSubmit}>
             <div className="form-control w-full">
-              <label className="label">
+              <label htmlFor="login-username" className="label">
                 <span className="label-text">用户名</span>
               </label>
               <input
+                id="login-username"
                 type="text"
                 value={username}
                 onChange={(e) => {
@@ -168,11 +175,12 @@ const Login: React.FC = () => {
                 required
               />
             </div>
-            <div className="form-control w-full mt-4">
-              <label className="label">
+            <div className="form-control mt-4 w-full">
+              <label htmlFor="login-password" className="label">
                 <span className="label-text">密码</span>
               </label>
               <input
+                id="login-password"
                 type="password"
                 value={password}
                 onChange={(e) => {
@@ -186,14 +194,14 @@ const Login: React.FC = () => {
 
             <button
               type="submit"
-              className="btn btn-primary w-full mt-6"
+              className="btn btn-primary mt-6 w-full"
               disabled={loading}
             >
-              {loading && <span className="loading loading-spinner"></span>}
+              {loading && <span className="loading loading-spinner" />}
               登录
             </button>
-            <div className="flex items-center justify-end mt-4">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="mt-4 flex items-center justify-end">
+              <label className="flex cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
                   className="checkbox checkbox-primary"

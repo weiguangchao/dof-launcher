@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+
 import { configService } from "../service/config";
 import { pingService } from "../service/ping";
 
@@ -24,25 +25,29 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
   } | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      loadConfig();
+    if (!isOpen) {
+      return;
     }
+
+    const loadConfig = async () => {
+      try {
+        const { ip: savedIp, port: savedPort } =
+          await configService.getEndpoint();
+        setIp(savedIp);
+        setPort(savedPort);
+        setTestResult(null);
+        setIpError("");
+        setPortError("");
+      } catch {
+        // Ignore unreadable config; user can enter values manually.
+      }
+    };
+
+    void loadConfig();
   }, [isOpen]);
 
-  const loadConfig = async () => {
-    try {
-      const { ip: savedIp, port: savedPort } = await configService.getEndpoint();
-      setIp(savedIp);
-      setPort(savedPort);
-      setTestResult(null);
-      setIpError("");
-      setPortError("");
-    } catch (_) {}
-  };
-
   const validateIp = (value: string): boolean => {
-    const ipPattern =
-      /^(\d{1,3}\.){3}\d{1,3}$/;
+    const ipPattern = /^(?:\d{1,3}\.){3}\d{1,3}$/u;
     if (!value.trim()) {
       setIpError("请输入服务器IP");
       return false;
@@ -53,7 +58,7 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
     }
     const parts = value.split(".");
     for (const part of parts) {
-      const num = parseInt(part, 10);
+      const num = Math.trunc(Number(part));
       if (num < 0 || num > 255) {
         setIpError("IP地址每段必须在 0-255 之间");
         return false;
@@ -64,11 +69,11 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
   };
 
   const validatePort = (value: number): boolean => {
-    if (!value || isNaN(value)) {
+    if (!value || Number.isNaN(value)) {
       setPortError("请输入端口号");
       return false;
     }
-    if (value < 1 || value > 65535) {
+    if (value < 1 || value > 65_535) {
       setPortError("端口号必须在 1-65535 之间");
       return false;
     }
@@ -77,16 +82,16 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
   };
 
   const handleIpChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
+    const { value } = e.target;
     setIp(value);
     setTestResult(null);
     validateIp(value);
   };
 
   const handlePortChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseInt(e.target.value, 10);
+    const value = Math.trunc(Number(e.target.value));
     if (e.target.value === "") {
-      setPort(0 as any);
+      setPort(0);
       setPortError("请输入端口号");
     } else {
       setPort(value);
@@ -98,7 +103,9 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
   const handleTestConnection = async () => {
     const ipValid = validateIp(ip);
     const portValid = validatePort(port);
-    if (!ipValid || !portValid) return;
+    if (!ipValid || !portValid) {
+      return;
+    }
 
     setIsTesting(true);
     const result = await pingService.ping(ip, port);
@@ -106,34 +113,41 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
     setIsTesting(false);
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     const ipValid = validateIp(ip);
     const portValid = validatePort(port);
-    if (!ipValid || !portValid) return;
+    if (!ipValid || !portValid) {
+      return;
+    }
 
     onSave(ip, port);
   };
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
-      onClick={onClose}
-      role="presentation"
-    >
-      <div
-        className="w-full max-w-sm rounded-box bg-base-100 p-6 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+      <button
+        type="button"
+        aria-label="关闭弹窗"
+        className="fixed inset-0 cursor-default"
+        onClick={onClose}
+      />
+      <dialog
+        open
         aria-modal="true"
         aria-labelledby="server-settings-title"
+        className="rounded-box bg-base-100 relative z-10 m-0 w-full max-w-sm p-6 shadow-2xl"
       >
-        <div className="flex justify-between items-center mb-3">
-          <h3 id="server-settings-title" className="font-bold text-lg">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 id="server-settings-title" className="text-lg font-bold">
             服务器设置
           </h3>
           <button
+            type="button"
+            aria-label="关闭"
             onClick={onClose}
             className="btn btn-sm btn-circle btn-ghost"
           >
@@ -142,11 +156,14 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
         </div>
 
         <div className="form-control w-full">
-          <label className="label">
+          <label htmlFor="server-ip" className="label">
             <span className="label-text">服务器IP</span>
           </label>
-          <label className={`input input-bordered flex items-center gap-2 ${ipError ? "input-error" : ""}`}>
+          <div
+            className={`input input-bordered flex items-center gap-2 ${ipError ? "input-error" : ""}`}
+          >
             <input
+              id="server-ip"
               type="text"
               value={ip}
               onChange={handleIpChange}
@@ -154,14 +171,15 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
               placeholder="仅支持 IP 地址格式，如 192.168.1.100"
             />
             <button
+              type="button"
               onClick={handleTestConnection}
               className={`btn btn-sm ${isTesting ? "loading" : "btn-ghost"}`}
               disabled={isTesting || !ip || !!ipError || !!portError}
             >
               {isTesting ? "" : "测试连接"}
             </button>
-          </label>
-          <label className="label">
+          </div>
+          <div className="label">
             {testResult && (
               <span
                 className={`label-text-alt flex items-center gap-1 ${
@@ -207,39 +225,41 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
                 )}
               </span>
             )}
-          </label>
+          </div>
           {ipError && (
-            <label className="label">
+            <div className="label">
               <span className="label-text-alt text-error">{ipError}</span>
-            </label>
+            </div>
           )}
         </div>
 
-        <div className="form-control w-full mt-4">
-          <label className="label">
+        <div className="form-control mt-4 w-full">
+          <label htmlFor="server-port" className="label">
             <span className="label-text">服务器端口</span>
           </label>
           <input
+            id="server-port"
             type="number"
             value={port}
             onChange={handlePortChange}
             className={`input input-bordered w-full ${portError ? "input-error" : ""}`}
             placeholder="8000"
             min={1}
-            max={65535}
+            max={65_535}
           />
           {portError && (
-            <label className="label">
+            <div className="label">
               <span className="label-text-alt text-error">{portError}</span>
-            </label>
+            </div>
           )}
         </div>
 
         <div className="modal-action">
-          <button onClick={onClose} className="btn">
+          <button type="button" onClick={onClose} className="btn">
             取消
           </button>
           <button
+            type="button"
             onClick={handleSave}
             className="btn btn-primary"
             disabled={!ip || !!ipError || !!portError}
@@ -247,7 +267,7 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
             保存
           </button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 };
