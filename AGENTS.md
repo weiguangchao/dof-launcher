@@ -1,9 +1,5 @@
 # DNF Lancher
 
-## Preferences
-
-- Use `typescript-best-practices` skill when reading or editing any .ts or .tsx file.
-
 ## Pull requests
 
 - Never make a PR unless the developer explicitly asks you to do so.
