@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check version
+        run: |
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag $VERSION must match vX.Y.Z"
+            exit 1
+          fi
+          version="$(jq -r .version package.json | tr -d '\r')"
+          found="v$version"
+          if [ "$found" != "$VERSION" ]; then
+            echo "::error file=package.json::version is $found, tag is $VERSION"
+            exit 1
+          fi
+          echo "VERSION_NUMBER=$version" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+      - name: Package
+        run: npm run dist:win
+      - name: Write release notes
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+        run: |
+          previous="$(git describe --tags --abbrev=0 --match 'v*.*.*' "$GITHUB_SHA^" 2>/dev/null || true)"
+          if [ -n "$previous" ]; then
+            node scripts/release-notes.mjs \
+              --repository "$GITHUB_REPOSITORY" \
+              --tag "$VERSION" \
+              --ref "$GITHUB_SHA" \
+              --previous-tag "$previous" \
+              --output release-notes.md
+          fi
+          if [ -f release-notes.md ]; then
+            cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: DOF Launcher ${{ env.VERSION }}
+          generate_release_notes: ${{ hashFiles('release-notes.md') == '' }}
+          body_path: ${{ hashFiles('release-notes.md') != '' && 'release-notes.md' || '' }}
+          files: |
+            release/${{ env.VERSION_NUMBER }}/dof-launcher-${{ env.VERSION_NUMBER }}-setup.exe
+            release/${{ env.VERSION_NUMBER }}/dof-launcher-${{ env.VERSION_NUMBER }}-portable.exe
+          fail_on_unmatched_files: true
