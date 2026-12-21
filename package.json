@@ -1,6 +1,6 @@
 {
   "name": "dof-launcher",
-  "version": "0.0.1",
+  "version": "0.0.0",
   "private": true,
   "description": "DOF Launcher",
   "author": "wggc",
@@ -13,6 +13,8 @@
     "preview": "electron-vite preview",
     "dist:mac": "npm run build && electron-builder --mac",
     "dist:win": "npm run build && electron-builder --win --x64 && node scripts/build-portable.js",
+    "test": "node --test tests/release-notes.test.mjs",
+    "verify": "npm run check && npm run typecheck && npm test && npm run build",
     "check": "ultracite check",
     "fix": "ultracite fix"
   },
