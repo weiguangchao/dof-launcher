@@ -1,5 +1,12 @@
 import FileUtils from "../utils/file";
-import { insertAccount, parseConfig, removeAccount } from "./accounts";
+import {
+  getGatewayIp,
+  insertAccount,
+  parseConfig,
+  removeAccount,
+  saveLoggedInAccount,
+  setGameServer,
+} from "./accounts";
 import type { DofConfig, SavedAccount } from "./accounts";
 
 const CONFIG_FILE = "dof-launcher.json";
@@ -51,22 +58,43 @@ export const configService = {
     return accounts;
   },
 
-  /** 默认放到最前，即最近登录的位置 */
-  saveAccount: (account: SavedAccount, index?: number) =>
+  /** 放到最前，即最近登录的位置 */
+  saveAccount: (account: SavedAccount) =>
+    updateAccounts((accounts) => saveLoggedInAccount(accounts, account)),
+
+  restoreAccount: (account: SavedAccount, index: number) =>
     updateAccounts((accounts) => insertAccount(accounts, account, index)),
 
-  removeAccount: (username: string) =>
-    updateAccounts((accounts) => removeAccount(accounts, username)),
+  removeAccount: (account: SavedAccount) =>
+    updateAccounts((accounts) => removeAccount(accounts, account)),
+
+  getServerGroup: async (): Promise<number | undefined> => {
+    const { serverGroup } = await getConfig();
+    return serverGroup;
+  },
+
+  saveServerGroup: async (serverGroup: number): Promise<void> => {
+    await updateConfig((config) => ({ ...config, serverGroup }));
+  },
+
+  saveGameServer: async (serverIp?: string): Promise<void> => {
+    await updateConfig((config) => setGameServer(config, serverIp));
+  },
 
   getEndpoint: async () => {
     const config = await getConfig();
     return {
-      ip: config.ip || "",
+      ip: getGatewayIp(config),
       port: config.port || 8000,
     };
   },
 
   saveEndpoint: async (ip: string, port: number): Promise<void> => {
-    await updateConfig((config) => ({ ...config, ip, port }));
+    await updateConfig((config) => ({
+      ...config,
+      ip,
+      gatewayIp: ip,
+      port,
+    }));
   },
 };

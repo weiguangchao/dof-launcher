@@ -2,12 +2,16 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import MessageAlert from "../component/message-alert";
+import ServerGroupSelect from "../component/server-group-select";
+import { useServerGroups } from "../hook/use-server-groups";
 import { configService } from "../service/config";
 import loginService from "../service/login";
 import CommonUtils from "../utils/common";
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
+  const serverGroups = useServerGroups();
+  const { isLoading: isLoadingGroups, selected: serverGroup } = serverGroups;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -33,11 +37,19 @@ const Login: React.FC = () => {
     setLoading(true);
 
     try {
-      const result = await loginService.register(username, password);
+      const result = await loginService.register(
+        username,
+        password,
+        serverGroup
+      );
       if (result.kind === "ok") {
         setSuccessMsg("注册成功!即将跳转登录页面...");
 
-        await configService.saveAccount({ username, password });
+        await configService.saveAccount({
+          username,
+          password,
+          ...(serverGroup === undefined ? {} : { serverGroup }),
+        });
         await CommonUtils.sleep(1000);
         navigate("/login");
       } else {
@@ -86,6 +98,12 @@ const Login: React.FC = () => {
             </button>
           </div>
           <form onSubmit={handleSubmit}>
+            <ServerGroupSelect
+              id="register-server-group"
+              serverGroups={serverGroups}
+              disabled={loading}
+              onChange={cleanAlertMsg}
+            />
             <div className="form-control w-full">
               <label htmlFor="register-username" className="label">
                 <span className="label-text">用户名</span>
@@ -137,7 +155,7 @@ const Login: React.FC = () => {
             <button
               type="submit"
               className="btn btn-primary mt-6 w-full"
-              disabled={loading}
+              disabled={loading || isLoadingGroups}
             >
               {loading && <span className="loading loading-spinner" />}
               注册

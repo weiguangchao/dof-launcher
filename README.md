@@ -30,13 +30,23 @@ build/       打包图标
 
 ```json
 {
-  "accounts": [{ "username": "player01", "password": "12345678" }],
-  "ip": "192.168.1.100",
-  "port": 8000
+  "accounts": [
+    { "username": "player01", "password": "12345678", "serverGroup": 3 }
+  ],
+  "ip": "192.168.1.103",
+  "gatewayIp": "192.168.1.100",
+  "port": 8000,
+  "serverGroup": 3
 }
 ```
 
-`accounts` 按最近登录排序；未勾选“记住密码”的账户没有 `password`。旧版顶层的 `username` / `password` 会在读取时自动并入 `accounts`，下次保存时写成新格式。
+- `gatewayIp`、`port`：网关地址，在“服务器设置”中填写。旧版配置没有 `gatewayIp`，此时使用 `ip`。
+- `ip`：游戏服务器地址，由客户端补丁读取。每次登录时写入所选大区的地址，不需要手动修改。
+- `serverGroup`：上次选择的大区编号。
+
+大区列表来自网关的 `GET /server_groups`。网关没有配置大区时，登录器不显示大区选项，游戏服务器与网关使用同一地址。
+
+`accounts` 按最近登录排序；未勾选“记住密码”的账户没有 `password`，`serverGroup` 是账户所属的大区。旧版顶层的 `username` / `password` 会在读取时自动并入 `accounts`，下次保存时写成新格式。
 
 ## 开发
 

@@ -49,7 +49,7 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
   const validateIp = (value: string): boolean => {
     const ipPattern = /^(?:\d{1,3}\.){3}\d{1,3}$/u;
     if (!value.trim()) {
-      setIpError("请输入服务器IP");
+      setIpError("请输入网关IP");
       return false;
     }
     if (!ipPattern.test(value)) {
@@ -157,7 +157,7 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
 
         <div className="form-control w-full">
           <label htmlFor="server-ip" className="label">
-            <span className="label-text">服务器IP</span>
+            <span className="label-text">网关IP</span>
           </label>
           <div
             className={`input input-bordered flex items-center gap-2 ${ipError ? "input-error" : ""}`}
@@ -235,7 +235,7 @@ const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
 
         <div className="form-control mt-4 w-full">
           <label htmlFor="server-port" className="label">
-            <span className="label-text">服务器端口</span>
+            <span className="label-text">网关端口</span>
           </label>
           <input
             id="server-port"

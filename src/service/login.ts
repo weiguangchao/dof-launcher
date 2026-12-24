@@ -3,11 +3,15 @@ import CryptoJS from "crypto-js";
 import RequestUtils from "../utils/request";
 import StringUtils from "../utils/string";
 import { configService } from "./config";
+import { parseServerGroups } from "./server-groups";
+import type { ServerGroup } from "./server-groups";
 
 export interface LoginKeys {
   loginKey: string;
   combinedKey: string;
   iv: string;
+  /** 所选大区的游戏服务器地址；网关未配置大区时没有 */
+  serverIp?: string;
 }
 
 interface ApiFailure {
@@ -48,6 +52,10 @@ const parseLoginKeys = (data: unknown): LoginKeys => {
     loginKey: data.login_key,
     combinedKey: data.combined_key,
     iv: data.iv,
+    serverIp:
+      typeof data.server_ip === "string" && data.server_ip
+        ? data.server_ip
+        : undefined,
   };
 };
 
@@ -76,9 +84,16 @@ const generateAuthParams = (params?: Record<string, string | number>) => {
 
 const post = async (
   path: string,
-  params: { username: string; password: string }
+  username: string,
+  password: string,
+  serverGroup?: number
 ): Promise<unknown> => {
   const { ip, port } = await configService.getEndpoint();
+  const params = {
+    username,
+    password,
+    ...(serverGroup === undefined ? {} : { server_group: serverGroup }),
+  };
   return RequestUtils.postJson(`${ip}:${port}/${path}`, {
     ...params,
     ...generateAuthParams(params),
@@ -86,18 +101,37 @@ const post = async (
 };
 
 const loginService = {
+  getServerGroups: async (): Promise<ServerGroup[]> => {
+    const { ip, port } = await configService.getEndpoint();
+    if (!ip) {
+      return [];
+    }
+    const response = await RequestUtils.request({
+      url: `${ip}:${port}/server_groups`,
+      method: "GET",
+    });
+    return parseServerGroups(response.status, response.body);
+  },
+
   register: async (
     username: string,
-    password: string
+    password: string,
+    serverGroup?: number
   ): Promise<RegisterResult> => {
     const envelope = parseEnvelope(
-      await post("register", { username, password })
+      await post("register", username, password, serverGroup)
     );
     return envelope.kind === "ok" ? { kind: "ok" } : envelope;
   },
 
-  login: async (username: string, password: string): Promise<LoginResult> => {
-    const envelope = parseEnvelope(await post("login", { username, password }));
+  login: async (
+    username: string,
+    password: string,
+    serverGroup?: number
+  ): Promise<LoginResult> => {
+    const envelope = parseEnvelope(
+      await post("login", username, password, serverGroup)
+    );
     return envelope.kind === "ok"
       ? { kind: "ok", keys: parseLoginKeys(envelope.data) }
       : envelope;

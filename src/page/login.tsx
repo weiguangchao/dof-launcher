@@ -10,6 +10,9 @@ import { useNavigate } from "react-router-dom";
 
 import AccountInput from "../component/account-input";
 import MessageAlert from "../component/message-alert";
+import ServerGroupSelect from "../component/server-group-select";
+import { useServerGroups } from "../hook/use-server-groups";
+import { accountsInServerGroup } from "../service/accounts";
 import type { SavedAccount } from "../service/accounts";
 import { configService } from "../service/config";
 import CommonUtils from "../utils/common";
@@ -33,7 +36,10 @@ interface RemovedAccount {
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
-  const [accounts, setAccounts] = useState<SavedAccount[]>([]);
+  const serverGroups = useServerGroups();
+  const { isLoading: isLoadingGroups, selected: serverGroup } = serverGroups;
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
+  const accounts = accountsInServerGroup(savedAccounts, serverGroup);
   const [removed, setRemoved] = useState<RemovedAccount | null>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -44,23 +50,32 @@ const Login: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const passwordRef = useRef<HTMLInputElement>(null);
+  const isEditedRef = useRef(false);
 
   const fillAccount = useCallback((account?: SavedAccount) => {
+    isEditedRef.current = false;
     setUsername(account?.username ?? "");
     setPassword(account?.password ?? "");
     // 保留该账户上次的选择，避免没保存过的密码被默认存下来
     setIsRememberPassword(!account || Boolean(account.password));
   }, []);
 
+  // 账户按大区区分，等大区确定后再填充
   useEffect(() => {
+    if (isLoadingGroups) {
+      return;
+    }
     const loadAccounts = async () => {
       const saved = await configService.getAccounts();
-      setAccounts(saved);
-      fillAccount(saved[0]);
+      setSavedAccounts(saved);
+      // 玩家已经输入的内容不覆盖
+      if (!isEditedRef.current) {
+        fillAccount(accountsInServerGroup(saved, serverGroup)[0]);
+      }
     };
 
     void loadAccounts();
-  }, [fillAccount]);
+  }, [fillAccount, isLoadingGroups, serverGroup]);
 
   useEffect(() => {
     if (!removed) {
@@ -72,11 +87,14 @@ const Login: React.FC = () => {
 
   const saveAccount = async () => {
     try {
-      setAccounts(
-        await configService.saveAccount(
-          isRememberPassword ? { username, password } : { username }
-        )
+      setSavedAccounts(
+        await configService.saveAccount({
+          username,
+          ...(isRememberPassword ? { password } : {}),
+          ...(serverGroup === undefined ? {} : { serverGroup }),
+        })
       );
+      isEditedRef.current = false;
     } catch {
       // Ignore account persistence errors after successful login.
     }
@@ -97,6 +115,7 @@ const Login: React.FC = () => {
     if (isAutofilled) {
       setPassword("");
     }
+    isEditedRef.current = value !== "";
     setUsername(value);
   };
 
@@ -110,14 +129,14 @@ const Login: React.FC = () => {
 
   const handleRemoveAccount = async (account: SavedAccount) => {
     cleanAlertMsg();
-    const index = accounts.indexOf(account);
+    const index = savedAccounts.indexOf(account);
     const wasCurrent = account.username === username;
     try {
-      const rest = await configService.removeAccount(account.username);
-      setAccounts(rest);
+      const rest = await configService.removeAccount(account);
+      setSavedAccounts(rest);
       setRemoved({ account, index, wasCurrent });
       if (wasCurrent) {
-        fillAccount(rest[0]);
+        fillAccount(accountsInServerGroup(rest, serverGroup)[0]);
       }
     } catch {
       setErrorMsg("移除账户失败!");
@@ -131,8 +150,11 @@ const Login: React.FC = () => {
   }: RemovedAccount) => {
     setRemoved(null);
     try {
-      setAccounts(await configService.saveAccount(account, index));
-      if (wasCurrent) {
+      setSavedAccounts(await configService.restoreAccount(account, index));
+      // 撤销前可能已切换到其他大区
+      const isAvailable =
+        accountsInServerGroup([account], serverGroup).length > 0;
+      if (wasCurrent && isAvailable) {
         fillAccount(account);
       }
     } catch {
@@ -155,7 +177,7 @@ const Login: React.FC = () => {
     try {
       const [{ default: loginService }, { dofService }] =
         await loadLoginServices();
-      const result = await loginService.login(username, password);
+      const result = await loginService.login(username, password, serverGroup);
       if (result.kind === "error") {
         setErrorMsg(result.message);
         setLoading(false);
@@ -163,8 +185,10 @@ const Login: React.FC = () => {
         return;
       }
 
-      const { loginKey, combinedKey, iv } = result.keys;
+      const { loginKey, combinedKey, iv, serverIp } = result.keys;
       const arg = dofService.recoverLoginKey(loginKey, combinedKey, iv);
+      // 客户端启动时从配置读取服务器地址，必须先写好
+      await configService.saveGameServer(serverIp);
       await dofService.runDofClient(arg);
 
       await saveAccount();
@@ -185,6 +209,7 @@ const Login: React.FC = () => {
   const handleServerSave = async (ip: string, port: number) => {
     await configService.saveEndpoint(ip, port);
     setIsSettingsOpen(false);
+    serverGroups.reload();
   };
 
   return (
@@ -247,6 +272,12 @@ const Login: React.FC = () => {
             </div>
           </div>
           <form onSubmit={handleSubmit}>
+            <ServerGroupSelect
+              id="login-server-group"
+              serverGroups={serverGroups}
+              disabled={loading}
+              onChange={cleanAlertMsg}
+            />
             <div className="form-control w-full">
               <label htmlFor="login-username" className="label">
                 <span className="label-text">用户名</span>
@@ -271,6 +302,7 @@ const Login: React.FC = () => {
                 value={password}
                 onChange={(e) => {
                   cleanAlertMsg();
+                  isEditedRef.current = true;
                   setPassword(e.target.value);
                 }}
                 className="input input-bordered w-full"
@@ -281,7 +313,7 @@ const Login: React.FC = () => {
             <button
               type="submit"
               className="btn btn-primary mt-6 w-full"
-              disabled={loading}
+              disabled={loading || isLoadingGroups}
             >
               {loading && <span className="loading loading-spinner" />}
               登录
