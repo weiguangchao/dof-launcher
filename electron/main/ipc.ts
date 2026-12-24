@@ -1,6 +1,6 @@
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 
-import { app, ipcMain } from "electron";
+import { ipcMain } from "electron";
 
 import { IpcChannel } from "../shared/ipc";
 import type { IpcResult, LauncherMethod, LauncherResult } from "../shared/ipc";
@@ -43,11 +43,6 @@ export const registerIpcHandlers = (): void => {
     await writeFile(appFilePath(fileName), content, "utf-8");
   });
 
-  handle("deleteFile", async (payload) => {
-    const { fileName } = parseFileNameArgs(payload);
-    await rm(appFilePath(fileName));
-  });
-
   handle("request", async (payload) => {
     const args = parseHttpRequest(payload);
     const { sendHttpRequest } = await import("./http");
@@ -58,9 +53,5 @@ export const registerIpcHandlers = (): void => {
     const args = parseLaunchClientArgs(payload);
     const { launchClient } = await import("./client");
     return launchClient(args);
-  });
-
-  handle("quit", () => {
-    app.quit();
   });
 };

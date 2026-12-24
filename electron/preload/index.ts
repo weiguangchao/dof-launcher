@@ -33,10 +33,8 @@ const invoke = async <M extends LauncherMethod>(
 const api: LauncherApi = {
   readFile: (args) => invoke("readFile", args),
   writeFile: (args) => invoke("writeFile", args),
-  deleteFile: (args) => invoke("deleteFile", args),
   request: (args) => invoke("request", args),
   launchClient: (args) => invoke("launchClient", args),
-  quit: () => invoke("quit"),
 };
 
 contextBridge.exposeInMainWorld("launcher", api);

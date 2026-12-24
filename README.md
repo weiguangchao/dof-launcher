@@ -24,6 +24,20 @@ build/       打包图标
 
 页面不能直接访问 Node，所有系统能力都通过 `window.launcher` 调用主进程完成。
 
+## 配置文件
+
+`dof-launcher.json` 保存在登录器所在目录：
+
+```json
+{
+  "accounts": [{ "username": "player01", "password": "12345678" }],
+  "ip": "192.168.1.100",
+  "port": 8000
+}
+```
+
+`accounts` 按最近登录排序；未勾选“记住密码”的账户没有 `password`。旧版顶层的 `username` / `password` 会在读取时自动并入 `accounts`，下次保存时写成新格式。
+
 ## 开发
 
 ```bash
