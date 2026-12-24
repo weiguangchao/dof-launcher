@@ -1,7 +1,16 @@
-import React, { lazy, Suspense, useEffect, useState } from "react";
+import React, {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate } from "react-router-dom";
 
+import AccountInput from "../component/account-input";
 import MessageAlert from "../component/message-alert";
+import type { SavedAccount } from "../service/accounts";
 import { configService } from "../service/config";
 import CommonUtils from "../utils/common";
 
@@ -12,8 +21,20 @@ const ServerSettingsModal = lazy(
 const loadLoginServices = () =>
   Promise.all([import("../service/login"), import("../service/dof")]);
 
+const UNDO_TIMEOUT = 5000;
+// 客户端启动需要时间，期间保持按钮不可用，避免重复启动
+const LAUNCH_COOLDOWN = 2500;
+
+interface RemovedAccount {
+  account: SavedAccount;
+  index: number;
+  wasCurrent: boolean;
+}
+
 const Login: React.FC = () => {
   const navigate = useNavigate();
+  const [accounts, setAccounts] = useState<SavedAccount[]>([]);
+  const [removed, setRemoved] = useState<RemovedAccount | null>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isRememberPassword, setIsRememberPassword] = useState(true);
@@ -22,23 +43,40 @@ const Login: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  const fillAccount = useCallback((account?: SavedAccount) => {
+    setUsername(account?.username ?? "");
+    setPassword(account?.password ?? "");
+    // 保留该账户上次的选择，避免没保存过的密码被默认存下来
+    setIsRememberPassword(!account || Boolean(account.password));
+  }, []);
+
   useEffect(() => {
-    const loadAccount = async () => {
-      try {
-        const account = await configService.getAccount();
-        setUsername(account.username ?? "");
-        setPassword(account.password ?? "");
-      } catch {
-        // Ignore missing saved account on initial load.
-      }
+    const loadAccounts = async () => {
+      const saved = await configService.getAccounts();
+      setAccounts(saved);
+      fillAccount(saved[0]);
     };
 
-    void loadAccount();
-  }, []);
+    void loadAccounts();
+  }, [fillAccount]);
+
+  useEffect(() => {
+    if (!removed) {
+      return;
+    }
+    const timer = setTimeout(() => setRemoved(null), UNDO_TIMEOUT);
+    return () => clearTimeout(timer);
+  }, [removed]);
 
   const saveAccount = async () => {
     try {
-      await configService.saveAccount(username, password);
+      setAccounts(
+        await configService.saveAccount(
+          isRememberPassword ? { username, password } : { username }
+        )
+      );
     } catch {
       // Ignore account persistence errors after successful login.
     }
@@ -47,6 +85,59 @@ const Login: React.FC = () => {
   const cleanAlertMsg = () => {
     setErrorMsg("");
     setSuccessMsg("");
+  };
+
+  const handleUsernameChange = (value: string) => {
+    cleanAlertMsg();
+    // 密码是自动填充的，换用户名后不再适用
+    const isAutofilled = accounts.some(
+      (account) =>
+        account.username === username && account.password === password
+    );
+    if (isAutofilled) {
+      setPassword("");
+    }
+    setUsername(value);
+  };
+
+  const handleSelectAccount = (account: SavedAccount) => {
+    cleanAlertMsg();
+    fillAccount(account);
+    if (!account.password) {
+      passwordRef.current?.focus();
+    }
+  };
+
+  const handleRemoveAccount = async (account: SavedAccount) => {
+    cleanAlertMsg();
+    const index = accounts.indexOf(account);
+    const wasCurrent = account.username === username;
+    try {
+      const rest = await configService.removeAccount(account.username);
+      setAccounts(rest);
+      setRemoved({ account, index, wasCurrent });
+      if (wasCurrent) {
+        fillAccount(rest[0]);
+      }
+    } catch {
+      setErrorMsg("移除账户失败!");
+    }
+  };
+
+  const handleUndoRemove = async ({
+    account,
+    index,
+    wasCurrent,
+  }: RemovedAccount) => {
+    setRemoved(null);
+    try {
+      setAccounts(await configService.saveAccount(account, index));
+      if (wasCurrent) {
+        fillAccount(account);
+      }
+    } catch {
+      setErrorMsg("恢复账户失败!");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -68,6 +159,7 @@ const Login: React.FC = () => {
       if (result.kind === "error") {
         setErrorMsg(result.message);
         setLoading(false);
+        passwordRef.current?.select();
         return;
       }
 
@@ -75,11 +167,9 @@ const Login: React.FC = () => {
       const arg = dofService.recoverLoginKey(loginKey, combinedKey, iv);
       await dofService.runDofClient(arg);
 
-      await (isRememberPassword
-        ? saveAccount()
-        : configService.deleteAccount());
+      await saveAccount();
 
-      setSuccessMsg("登录成功!");
+      setSuccessMsg("登录成功! 可切换账户继续登录");
     } catch (error) {
       setErrorMsg(
         error instanceof Error && error.message ? error.message : "登录失败!"
@@ -88,10 +178,8 @@ const Login: React.FC = () => {
       return;
     }
 
-    await CommonUtils.sleep(2500);
+    await CommonUtils.sleep(LAUNCH_COOLDOWN);
     setLoading(false);
-
-    await window.launcher.quit();
   };
 
   const handleServerSave = async (ip: string, port: number) => {
@@ -163,16 +251,13 @@ const Login: React.FC = () => {
               <label htmlFor="login-username" className="label">
                 <span className="label-text">用户名</span>
               </label>
-              <input
+              <AccountInput
                 id="login-username"
-                type="text"
+                accounts={accounts}
                 value={username}
-                onChange={(e) => {
-                  cleanAlertMsg();
-                  setUsername(e.target.value);
-                }}
-                className="input input-bordered w-full"
-                required
+                onChange={handleUsernameChange}
+                onSelect={handleSelectAccount}
+                onRemove={handleRemoveAccount}
               />
             </div>
             <div className="form-control mt-4 w-full">
@@ -180,6 +265,7 @@ const Login: React.FC = () => {
                 <span className="label-text">密码</span>
               </label>
               <input
+                ref={passwordRef}
                 id="login-password"
                 type="password"
                 value={password}
@@ -220,6 +306,21 @@ const Login: React.FC = () => {
         {errorMsg && <MessageAlert message={errorMsg} success={false} />}
         {successMsg && <MessageAlert message={successMsg} success={true} />}
       </div>
+
+      {removed && (
+        <output className="alert fixed inset-x-6 bottom-12 z-20 flex justify-between shadow-xl">
+          <span className="min-w-0 truncate">
+            已移除 {removed.account.username}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleUndoRemove(removed)}
+            className="btn btn-ghost btn-sm"
+          >
+            撤销
+          </button>
+        </output>
+      )}
 
       {isSettingsOpen && (
         <Suspense fallback={null}>

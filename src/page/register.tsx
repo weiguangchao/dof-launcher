@@ -37,7 +37,7 @@ const Login: React.FC = () => {
       if (result.kind === "ok") {
         setSuccessMsg("注册成功!即将跳转登录页面...");
 
-        await configService.saveAccount(username, password);
+        await configService.saveAccount({ username, password });
         await CommonUtils.sleep(1000);
         navigate("/login");
       } else {
